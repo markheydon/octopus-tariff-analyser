@@ -25,9 +25,18 @@ src/
 
 tests/
 └── Octopus.TariffAnalyser.Tests/
+
+docs/
+├── README.md
+└── explanation/
+    └── calculation-defaults.md
+
+specs/
+└── v1-retrospective-agile-analysis/
+    └── roadmap.md
 ```
 
-Add folders (`samples/`, `docs/`, Blazor projects, etc.) as the product grows. Update this section when layout changes.
+Add further folders (`samples/`, CLI projects, Blazor UI, etc.) as roadmap slices land. Update this section when layout changes.
 
 ---
 

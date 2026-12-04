@@ -7,6 +7,19 @@ Product direction: [ROADMAP.md](ROADMAP.md). v1 slice order and boundaries: [spe
 
 ---
 
+## Documentation
+
+| Channel | Audience |
+| --- | --- |
+| [README.md](README.md) | Repository visitors: what the project is, build and test, secrets hygiene |
+| [docs/](docs/README.md) | Product-facing calculation rules and (as slices ship) usage how-tos |
+| [specs/](specs/) | Delivery slices and Spec Kit workflow when initialised |
+| [GOALS.md](GOALS.md), this file, [CONVENTIONS.md](CONVENTIONS.md) | Goals, boundaries, and coding rules for contributors and agents |
+
+User-facing calculation defaults are explained in [docs/explanation/calculation-defaults.md](docs/explanation/calculation-defaults.md).
+
+---
+
 ## Calculation defaults (agreed pre-R1)
 
 These apply to roadmap slice R1 and successors unless an ADR or scope change says otherwise.
@@ -14,7 +27,7 @@ These apply to roadmap slice R1 and successors unless an ADR or scope change say
 | Topic | Decision |
 | --- | --- |
 | Money display | **Including VAT** (`ValueIncVat` / inc-VAT fields); every reported figure must state its VAT basis where ambiguity is possible. |
-| Consumption before multiply | Round each interval to **0.01 kWh** using **half-to-even** before multiplying by unit rate, matching Octopus billing behaviour described in [OctopusEnergy.Client docs](https://github.com/markheydon/octopus-energy-dotnet/blob/main/docs/explanation/units-vat-and-time.md). Document this rule in user-facing calculation docs when they exist; revisit via ADR if we deliberately diverge. |
+| Consumption before multiply | Round each interval to **0.01 kWh** using **half-to-even** before multiplying by unit rate, matching Octopus billing behaviour described in [OctopusEnergy.Client docs](https://github.com/markheydon/octopus-energy-dotnet/blob/main/docs/explanation/units-vat-and-time.md). Documented for readers in [docs/explanation/calculation-defaults.md](docs/explanation/calculation-defaults.md); revisit via ADR if we deliberately diverge. |
 | Multiple agreements in one period | **Do not blend** tariffs: detect, report, and stop or require a narrower period in R1 (exact UX is for the R1 spec). |
 
 ---
@@ -49,3 +62,4 @@ Do not implement without an explicit scope change.
 | Date | Change | Reason |
 |---|---|---|
 | 4 December 2026 | Initial product scope | Bootstrap from csharp-oss-template |
+| 4 December 2026 | Calculation defaults table; documentation channel map; link user calc doc | Pre-R1 documentation pass |

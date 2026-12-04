@@ -39,7 +39,7 @@ R4 can be specified once R1 is done; it is ordered after R3 in the table because
 | Topic | Decision |
 | --- | --- |
 | VAT basis | Including VAT (consumer tool). |
-| Billing rounding | 0.01 kWh half-to-even before price multiply; documented in [SCOPE.md](../../SCOPE.md) so we can change via ADR later. |
+| Billing rounding | 0.01 kWh half-to-even before price multiply; [SCOPE.md](../../SCOPE.md) and [docs/explanation/calculation-defaults.md](../../docs/explanation/calculation-defaults.md); change via ADR if we diverge. |
 | Spanning agreements | Report and do not blend in R1. |
 | Solution / projects | [Octopus.TariffAnalyser.slnx](../../Octopus.TariffAnalyser.slnx), `Octopus.TariffAnalyser` / `Octopus.TariffAnalyser.Tests`. |
 | Spec Kit | `specify init` deferred until Dev Container setup by maintainer. |

@@ -8,7 +8,7 @@ All Octopus data is retrieved through **[OctopusEnergy.Client](https://github.co
 
 ## Status
 
-The product is being bootstrapped. Product epics are in [ROADMAP.md](ROADMAP.md); v1 delivery slices (Spec Kit "spec of specs") are in [specs/v1-retrospective-agile-analysis/roadmap.md](specs/v1-retrospective-agile-analysis/roadmap.md). Goals and boundaries: [GOALS.md](GOALS.md), [SCOPE.md](SCOPE.md).
+The product is being bootstrapped: the solution builds and tests, but there is no supported CLI or release artifact yet. Product epics are in [ROADMAP.md](ROADMAP.md); v1 delivery slices (Spec Kit "spec of specs") are in [specs/v1-retrospective-agile-analysis/roadmap.md](specs/v1-retrospective-agile-analysis/roadmap.md). Goals and boundaries: [GOALS.md](GOALS.md), [SCOPE.md](SCOPE.md). How money totals and counterfactuals will be labelled: [docs/explanation/calculation-defaults.md](docs/explanation/calculation-defaults.md).
 
 ## Quick start
 
@@ -25,6 +25,10 @@ For live Octopus access during development, use a dashboard API key. Root [solo-
 
 | Path | Purpose |
 |------|---------|
+| `src/Octopus.TariffAnalyser/` | Application code (grows with roadmap slices) |
+| `tests/Octopus.TariffAnalyser.Tests/` | xUnit v3 tests |
+| `docs/` | Product-facing explanations and how-tos ([index](docs/README.md)) |
+| `specs/` | Epic slice roadmaps and future Spec Kit specs |
 | `GOALS.md`, `SCOPE.md`, `CONVENTIONS.md` | Product and coding context for humans and agents |
 | `ROADMAP.md` | Product epic roadmap; feature-scoped slice roadmaps under `specs/<epic>/roadmap.md` |
 | `AGENTS.md` | Operating rules for coding agents |
@@ -33,8 +37,9 @@ For live Octopus access during development, use a dashboard API key. Root [solo-
 | `.devcontainer/` | Dev Container for local VS Code / GitHub Codespaces |
 | `plan/` | Release and PR policy |
 | `adr/` | Architectural decision records |
+| `solo-vault.json` | Local secret name mapping for Solo Dev Vault (forks customise) |
 
-**Template note:** This repo started from [csharp-oss-template-full](https://github.com/markheydon/csharp-oss-template-full) (Aspire, Spec Kit, xUnit v3). See [TEMPLATE.md](TEMPLATE.md) for rename and `specify init` steps before the first roadmap slice.
+**Template note:** This repo started from [csharp-oss-template-full](https://github.com/markheydon/csharp-oss-template-full) (Aspire, Spec Kit, xUnit v3). See [TEMPLATE.md](TEMPLATE.md) for template maintenance, optional stack removal, and Spec Kit `specify init` when you are ready to run a slice cycle.
 
 ## Licence
 

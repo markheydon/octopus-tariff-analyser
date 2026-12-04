@@ -24,7 +24,7 @@ Octopus Agile customers see volatile half-hourly prices and often wonder whether
 
 ## Success Looks Like
 
-- A customer (or contributor) can run the tool end-to-end with their dashboard API key and get understandable money totals with VAT basis stated.
+- A customer (or contributor) can run the tool end-to-end with their dashboard API key and get understandable money totals with VAT basis stated (see [docs/explanation/calculation-defaults.md](docs/explanation/calculation-defaults.md)).
 - Historical facts (what happened) are always distinguishable from counterfactuals (what the same consumption would have cost on another tariff).
 - The repository is a credible sample of building a real product on `OctopusEnergy.Client`.
 

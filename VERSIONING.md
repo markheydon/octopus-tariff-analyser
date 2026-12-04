@@ -13,7 +13,7 @@
 
 ## Publishing
 
-See [plan/RELEASE.md](plan/RELEASE.md). This template creates **GitHub Releases** on `v*.*.*` tags. NuGet publishing is optional - use [dotnet-api-client-template](https://github.com/markheydon/dotnet-api-client-template) or extend `release.yml` yourself.
+See [plan/RELEASE.md](plan/RELEASE.md). Tagged `v*.*.*` releases publish **GitHub Releases** via CI. NuGet publishing is not set up for this application; use [dotnet-api-client-template](https://github.com/markheydon/dotnet-api-client-template) or extend `release.yml` if you add a packable library.
 
 ---
 
@@ -21,4 +21,4 @@ See [plan/RELEASE.md](plan/RELEASE.md). This template creates **GitHub Releases*
 
 | Date | Change | Reason |
 |---|---|---|
-| (date) | Initial draft from csharp-oss-template | New repository |
+| 4 December 2026 | Initial product versioning policy | Bootstrap from csharp-oss-template |
