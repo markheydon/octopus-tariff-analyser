@@ -43,7 +43,7 @@ Octopus Agile customers see volatile half-hourly prices and often wonder whether
 
 - Forecasting wholesale or Agile prices.
 - Personalised switch quotes, eligibility, or automated switching.
-- Gas, export, or non-electricity tariffs in the initial roadmap slices.
+- Gas, export, or non-electricity tariffs in epic E1 / initial v1 slices (see [ROADMAP.md](ROADMAP.md) and [specs/v1-retrospective-agile-analysis/roadmap.md](specs/v1-retrospective-agile-analysis/roadmap.md)).
 - Replacing Octopus billing or official statements as the source of truth for charges.
 
 ---

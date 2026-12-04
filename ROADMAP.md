@@ -1,44 +1,28 @@
 # Roadmap: Octopus Tariff Analyser
 
-Analyse your actual half-hourly electricity consumption on Octopus Agile and compare it with meaningful alternatives so you can answer: "Has Agile actually saved me money?" The epic is decomposed into independently specifiable vertical slices; each will run through its own Spec Kit cycle after [`specify init`](TEMPLATE.md).
+Help Octopus electricity customers understand retrospective costs and clearly labelled counterfactuals from real smart-meter data, starting with Agile import analysis. This file is the **product epic roadmap**: it names and orders major bodies of work. Each epic that is too large for one delivery cycle has its own feature-scoped roadmap under `specs/<epic>/roadmap.md` ([Spec Kit spec-of-specs](https://github.github.com/spec-kit/how-to/spec-of-specs.html)).
 
 **Status legend**: planned · in-progress · done
 
-| ID | Sub-feature | Intent | Scope boundary | Depends on | Status | Sub-spec |
-|----|-------------|--------|----------------|------------|--------|----------|
-| R1 | Personal Agile period cost | Report what one import meter cost on one Agile tariff for one whole period. | **In:** half-hourly consumption, matched unit rates, standing charge, period total, effective average unit rate; unmatched intervals reported, not silently filled. **Deferred:** alternative tariffs, monthly or peak splits, price-pattern rankings, export, gas, bill reconciliation. | — | planned | — |
-| R2 | Flat-rate comparison and break-even | Price the same consumption against a user-supplied flat unit rate and standing charge; compute break-even flat unit rate. | **In:** energy and standing-charge totals vs user flat tariff; explicit break-even unit rate; standing charges kept visible in comparison. **Deferred:** Octopus catalogue products, monthly splits, forecasting, personalised quotes. | R1 | planned | — |
-| R3 | Monthly and peak breakdown | Split R1 and R2 money totals by calendar month and highlight 16:00-19:00 Europe/London peak consumption and cost. | **In:** monthly aggregates for Agile vs flat comparison where R2 exists; peak window metrics labelled as historical facts. **Deferred:** ranking individual cheapest or most expensive half-hour slots (see R4). | R2 | planned | — |
-| R4 | Cheap, expensive, and negative-price intervals | Describe historical consumption that occurred during negative, unusually cheap, and unusually expensive Agile price periods. | **In:** factual classification and consumption/kWh exposure; clear retrospective labelling. **Deferred:** load-shifting advice, price forecasts, tariff recommendations. | R1 | planned | — |
-| R5 | Named Octopus tariff counterfactual | Price the same consumption history against another named electricity tariff code using published standing charges and standard unit rates. | **In:** counterfactual cost labelled as hypothetical, not proof of switch eligibility. **Deferred:** Economy 7 and dual-register day/night rates, EV device peak/off-peak rate lists, export, tracker-specific daily pricing without a suitable SDK surface. | R1 | planned | — |
-| R6 | Then versus available now | Separate retrospective comparison (catalogue products available during the period) from current decision support (a tariff available today on the same historical profile). | **In:** two clearly labelled result classes; public catalogue and rate history only. **Deferred:** personalised eligibility, partner quotes, product switching, forecasts of future Agile prices. | R5 | planned | — |
+| ID | Epic | Intent | Scope boundary | Depends on | Status | Epic roadmap |
+|----|------|--------|----------------|------------|--------|--------------|
+| E1 | v1 retrospective Agile analysis | Deliver [GOALS.md](GOALS.md) v1.0 for import electricity: period Agile cost, flat comparison, breakdowns, price-pattern facts, and named Octopus counterfactuals. | **In:** retrospective import electricity, half-hourly Agile, OctopusEnergy.Client only, CLI-friendly first surface, unit-tested cost logic. **Deferred to E2+:** gas, export, Economy 7 dual-register, forecasts, switching, bill reconciliation. | - | planned | [specs/v1-retrospective-agile-analysis/roadmap.md](specs/v1-retrospective-agile-analysis/roadmap.md) |
+| E2 | Extended meters and registers | Analyse consumption and tariffs beyond a single import electricity register (gas, export, day/night). | **In:** fuels and register types called out in [SCOPE.md](SCOPE.md) deferrals once SDK and calculation rules exist. **Deferred:** price prediction and personalised switching (remain out of product scope until explicitly added). | E1 | planned | - |
+| E3 | Richer customer surfaces | Present results beyond a minimal CLI without rewriting cost logic. | **In:** UI or service layers that consume the same tested calculation core as E1. **Deferred:** mobile apps, multi-tenant hosting model (decide when E1 outcomes are stable). | E1 | planned | - |
+
+## How epics relate to Spec Kit
+
+When an epic is decomposed (E1 today), implementation runs slice by slice from that epic's roadmap table (IDs **R1**, **R2**, …). A sub-spec's `spec.md` should reference the parent file and row, for example: `Parent roadmap: specs/v1-retrospective-agile-analysis/roadmap.md` → entry **R1**. Update the epic roadmap's `Sub-spec` column when each `specs/<slice>/` directory exists. No Spec Kit initialisation is required to maintain these roadmap files.
 
 ## Dependency overview
 
 ```mermaid
-flowchart TD
-  R1[R1 Agile period cost]
-  R2[R2 Flat comparison and break-even]
-  R3[R3 Monthly and peak]
-  R4[R4 Price-pattern intervals]
-  R5[R5 Named tariff counterfactual]
-  R6[R6 Then versus available now]
-  R1 --> R2
-  R2 --> R3
-  R1 --> R4
-  R1 --> R5
-  R5 --> R6
+flowchart LR
+  E1[E1 v1 Agile analysis]
+  E2[E2 Extended meters]
+  E3[E3 Richer surfaces]
+  E1 --> E2
+  E1 --> E3
 ```
 
-R4 can be specified once R1 is done; it is ordered after R3 in the table because the primary money question flows R1 → R2 → R3 first.
-
-## Pre-R1 decisions (recorded)
-
-| Topic | Decision |
-| --- | --- |
-| VAT basis | Including VAT (consumer tool). |
-| Billing rounding | 0.01 kWh half-to-even before price multiply; documented in [SCOPE.md](SCOPE.md) so we can change via ADR later. |
-| Spanning agreements | Report and do not blend in R1. |
-| Solution / projects | [Octopus.TariffAnalyser.slnx](Octopus.TariffAnalyser.slnx), `Octopus.TariffAnalyser` / `Octopus.TariffAnalyser.Tests`. |
-| Spec Kit | `specify init` deferred until Dev Container setup by maintainer. |
-| Local API key | [solo-vault.json](solo-vault.json) maps `OCTOPUS_ENERGY_API_KEY` → secret `octopus-energy-api-key` (aligned with other Octopus projects); forks customise `vault`. |
+E2 and E3 are independent of each other once E1 establishes calculation conventions and SDK usage patterns.

@@ -8,7 +8,7 @@ All Octopus data is retrieved through **[OctopusEnergy.Client](https://github.co
 
 ## Status
 
-The product is being bootstrapped. Delivery order and slice boundaries are in [ROADMAP.md](ROADMAP.md). Goals and boundaries: [GOALS.md](GOALS.md), [SCOPE.md](SCOPE.md).
+The product is being bootstrapped. Product epics are in [ROADMAP.md](ROADMAP.md); v1 delivery slices (Spec Kit "spec of specs") are in [specs/v1-retrospective-agile-analysis/roadmap.md](specs/v1-retrospective-agile-analysis/roadmap.md). Goals and boundaries: [GOALS.md](GOALS.md), [SCOPE.md](SCOPE.md).
 
 ## Quick start
 
@@ -26,7 +26,7 @@ For live Octopus access during development, use a dashboard API key. Root [solo-
 | Path | Purpose |
 |------|---------|
 | `GOALS.md`, `SCOPE.md`, `CONVENTIONS.md` | Product and coding context for humans and agents |
-| `ROADMAP.md` | Spec Kit "spec of specs" for vertical delivery slices |
+| `ROADMAP.md` | Product epic roadmap; feature-scoped slice roadmaps under `specs/<epic>/roadmap.md` |
 | `AGENTS.md` | Operating rules for coding agents |
 | `.agents/skills/` | Agent Skills (`SKILL.md` per folder) |
 | `.cursor/rules/`, `.cursor/commands/` | Optional Cursor-specific rules and commands |

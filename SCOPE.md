@@ -3,7 +3,7 @@
 **Project:** Octopus Tariff Analyser
 **Last updated:** 4 December 2026 (calculation defaults)
 
-Product direction and delivery order: [ROADMAP.md](ROADMAP.md).
+Product direction: [ROADMAP.md](ROADMAP.md). v1 slice order and boundaries: [specs/v1-retrospective-agile-analysis/roadmap.md](specs/v1-retrospective-agile-analysis/roadmap.md).
 
 ---
 
@@ -36,7 +36,7 @@ These apply to roadmap slice R1 and successors unless an ADR or scope change say
 Do not implement without an explicit scope change.
 
 - Direct HTTP or GraphQL calls to Octopus/Kraken outside **OctopusEnergy.Client**.
-- Gas consumption, export MPAN analysis, and dual-register Economy 7 pricing in early roadmap slices (see [ROADMAP.md](ROADMAP.md) deferrals).
+- Gas consumption, export MPAN analysis, and dual-register Economy 7 pricing in early v1 slices and epic E1 (see epic **E2** in [ROADMAP.md](ROADMAP.md) and slice deferrals in the v1 epic roadmap).
 - Price prediction, scheduling advice, or optimisation of future consumption.
 - Partner quote APIs, account creation, or product-switch execution.
 - Bill PDF parsing or half-hourly reconciliation to ledger lines (SDK billing models do not expose interval charge breakdown).
