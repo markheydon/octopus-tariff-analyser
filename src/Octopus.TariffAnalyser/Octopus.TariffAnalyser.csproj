@@ -2,7 +2,7 @@
 
   <PropertyGroup>
     <TargetFramework>net10.0</TargetFramework>
-    <RootNamespace>Acme.Project</RootNamespace>
+    <RootNamespace>Octopus.TariffAnalyser</RootNamespace>
     <IsPackable>false</IsPackable>
   </PropertyGroup>
 

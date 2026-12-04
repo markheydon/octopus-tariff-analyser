@@ -1,13 +1,33 @@
 # Scope
 
-**Project:** Acme.Project
-**Last updated:** (date)
+**Project:** Octopus Tariff Analyser
+**Last updated:** 4 December 2026 (calculation defaults)
+
+Product direction and delivery order: [ROADMAP.md](ROADMAP.md).
+
+---
+
+## Calculation defaults (agreed pre-R1)
+
+These apply to roadmap slice R1 and successors unless an ADR or scope change says otherwise.
+
+| Topic | Decision |
+| --- | --- |
+| Money display | **Including VAT** (`ValueIncVat` / inc-VAT fields); every reported figure must state its VAT basis where ambiguity is possible. |
+| Consumption before multiply | Round each interval to **0.01 kWh** using **half-to-even** before multiplying by unit rate, matching Octopus billing behaviour described in [OctopusEnergy.Client docs](https://github.com/markheydon/octopus-energy-dotnet/blob/main/docs/explanation/units-vat-and-time.md). Document this rule in user-facing calculation docs when they exist; revisit via ADR if we deliberately diverge. |
+| Multiple agreements in one period | **Do not blend** tariffs: detect, report, and stop or require a narrower period in R1 (exact UX is for the R1 spec). |
 
 ---
 
 ## In Scope - v1.0
 
-- …
+- Retrospective **import electricity** analysis for customers on (or comparing to) **Octopus Agile** using half-hourly consumption.
+- Octopus data access **only** via NuGet package **OctopusEnergy.Client** ([octopus-energy-dotnet](https://github.com/markheydon/octopus-energy-dotnet)).
+- Cost and comparison calculations in this application (the SDK documents units and join helpers; it does not ship a billing-grade cost calculator).
+- A useful first interface may be a CLI; architecture must not preclude later UI or service components aligned with the template.
+- Clear labelling of **historical** results versus **counterfactual** or **current decision support** scenarios.
+- Tests that exercise calculation logic without requiring live Octopus API calls.
+- Secure handling of dashboard API keys (for example via [Solo Dev Vault](https://github.com/markheydon/solo-dev-vault) in development); no committed secrets or customer account data.
 
 ---
 
@@ -15,7 +35,12 @@
 
 Do not implement without an explicit scope change.
 
-- …
+- Direct HTTP or GraphQL calls to Octopus/Kraken outside **OctopusEnergy.Client**.
+- Gas consumption, export MPAN analysis, and dual-register Economy 7 pricing in early roadmap slices (see [ROADMAP.md](ROADMAP.md) deferrals).
+- Price prediction, scheduling advice, or optimisation of future consumption.
+- Partner quote APIs, account creation, or product-switch execution.
+- Bill PDF parsing or half-hourly reconciliation to ledger lines (SDK billing models do not expose interval charge breakdown).
+- Recreating SDK responsibilities (pagination, rate lists, consumption fetch, `ConsumptionPricePeriodMatching`).
 
 ---
 
@@ -23,4 +48,4 @@ Do not implement without an explicit scope change.
 
 | Date | Change | Reason |
 |---|---|---|
-| (date) | Initial draft from csharp-oss-template | New repository |
+| 4 December 2026 | Initial product scope | Bootstrap from csharp-oss-template |

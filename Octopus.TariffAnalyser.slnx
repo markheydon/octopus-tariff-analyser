@@ -5,9 +5,9 @@
     <Platform Name="x86" />
   </Configurations>
   <Folder Name="/src/">
-    <Project Path="src/Acme.Project/Acme.Project.csproj" />
+    <Project Path="src/Octopus.TariffAnalyser/Octopus.TariffAnalyser.csproj" />
   </Folder>
   <Folder Name="/tests/">
-    <Project Path="tests/Acme.Project.Tests/Acme.Project.Tests.csproj" />
+    <Project Path="tests/Octopus.TariffAnalyser.Tests/Octopus.TariffAnalyser.Tests.csproj" />
   </Folder>
 </Solution>

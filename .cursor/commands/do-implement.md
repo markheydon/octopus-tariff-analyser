@@ -48,8 +48,8 @@ Read and follow [.cursor/skills/speckit-implement/SKILL.md](../skills/speckit-im
 3. After meaningful batches of work (and before declaring done), from the repo root run per [AGENTS.md](../../AGENTS.md):
 
    ```shell
-   dotnet build Repo.slnx -c Release -warnaserror
-   dotnet test Repo.slnx -c Release --no-build
+   dotnet build Octopus.TariffAnalyser.slnx -c Release -warnaserror
+   dotnet test Octopus.TariffAnalyser.slnx -c Release --no-build
    ```
 
    Fix failures before continuing or opening/updating a PR.

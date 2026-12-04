@@ -1,0 +1,6 @@
+{
+  "vault": "YOUR_KEY_VAULT_NAME",
+  "environment": {
+    "OCTOPUS_ENERGY_API_KEY": "octopus-energy-dashboard-api-key"
+  }
+}

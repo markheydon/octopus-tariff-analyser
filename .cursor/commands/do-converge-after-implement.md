@@ -41,8 +41,8 @@ Repeat this cycle until converge reports **converged** (no new tasks appended) o
 3. **Verify**  -  From the repo root, run per [AGENTS.md](../../AGENTS.md):
 
    ```shell
-   dotnet build Repo.slnx -c Release -warnaserror
-   dotnet test Repo.slnx -c Release --no-build
+   dotnet build Octopus.TariffAnalyser.slnx -c Release -warnaserror
+   dotnet test Octopus.TariffAnalyser.slnx -c Release --no-build
    ```
 
    Fix failures before the next converge loop.

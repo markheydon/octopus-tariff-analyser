@@ -2,10 +2,18 @@
 
 # Conventions
 
-**Project:** Acme.Project
-**Last updated:** (date)
+**Project:** Octopus Tariff Analyser
+**Last updated:** 4 December 2026
 
 When in doubt, follow this file. Significant architecture changes need an ADR.
+
+---
+
+## Octopus integration
+
+- All Octopus Energy data access goes through the **[OctopusEnergy.Client](https://github.com/markheydon/octopus-energy-dotnet)** NuGet package.
+- Do **not** add direct HTTP or GraphQL clients for Octopus/Kraken in this repository. If the SDK lacks a capability needed for a roadmap slice, extend the SDK repository first.
+- Prefer SDK helpers (for example `ConsumptionPricePeriodMatching`, `OctopusEnergyTime`, tariff rate and consumption services) over reimplementing wire formats or pagination.
 
 ---
 
@@ -13,10 +21,10 @@ When in doubt, follow this file. Significant architecture changes need an ADR.
 
 ```
 src/
-└── Acme.Project/
+└── Octopus.TariffAnalyser/
 
 tests/
-└── Acme.Project.Tests/
+└── Octopus.TariffAnalyser.Tests/
 ```
 
 Add folders (`samples/`, `docs/`, Blazor projects, etc.) as the product grows. Update this section when layout changes.

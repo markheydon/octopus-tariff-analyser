@@ -113,6 +113,6 @@ if $dry_run; then
 else
   echo "Aspire stack removed. Commit changes, then run:"
   echo "  bash scripts/verify-no-em-dash.sh"
-  echo "  dotnet build Repo.slnx -c Release -warnaserror"
-  echo "  dotnet test Repo.slnx -c Release --no-build"
+  echo "  dotnet build Octopus.TariffAnalyser.slnx -c Release -warnaserror"
+  echo "  dotnet test Octopus.TariffAnalyser.slnx -c Release --no-build"
 fi

@@ -1,6 +1,6 @@
 # Contributing
 
-This repository is the **full** C# OSS template. The [basic template](https://github.com/markheydon/csharp-oss-template) is refreshed from here; see [plan/TEMPLATE_SYNC.md](plan/TEMPLATE_SYNC.md).
+**Octopus Tariff Analyser** is a .NET application for retrospective Octopus Agile electricity cost analysis and comparisons. It began from [csharp-oss-template-full](https://github.com/markheydon/csharp-oss-template-full) (Aspire, Spec Kit, xUnit v3). Maintainers who push shared template improvements upstream can use [plan/TEMPLATE_SYNC.md](plan/TEMPLATE_SYNC.md).
 
 Read [GOALS.md](GOALS.md), [SCOPE.md](SCOPE.md), [CONVENTIONS.md](CONVENTIONS.md), and [VERSIONING.md](VERSIONING.md).
 
@@ -8,9 +8,9 @@ Read [GOALS.md](GOALS.md), [SCOPE.md](SCOPE.md), [CONVENTIONS.md](CONVENTIONS.md
 
 ```bash
 bash scripts/verify-no-em-dash.sh
-dotnet format Repo.slnx --verify-no-changes
-dotnet build Repo.slnx -c Release -warnaserror
-dotnet test Repo.slnx -c Release --no-build
+dotnet format Octopus.TariffAnalyser.slnx --verify-no-changes
+dotnet build Octopus.TariffAnalyser.slnx -c Release -warnaserror
+dotnet test Octopus.TariffAnalyser.slnx -c Release --no-build
 ```
 
 For documentation-only or mixed changes, run `bash scripts/verify-no-em-dash.sh` to guard against em dashes in product-scope markdown.

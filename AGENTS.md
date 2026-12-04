@@ -143,9 +143,9 @@ Before opening a PR:
 
 ```bash
 bash scripts/verify-no-em-dash.sh
-dotnet format Repo.slnx --verify-no-changes
-dotnet build Repo.slnx -c Release -warnaserror
-dotnet test Repo.slnx -c Release --no-build
+dotnet format Octopus.TariffAnalyser.slnx --verify-no-changes
+dotnet build Octopus.TariffAnalyser.slnx -c Release -warnaserror
+dotnet test Octopus.TariffAnalyser.slnx -c Release --no-build
 ```
 
 Title shape: `[Type] Imperative summary (#NNN)` with labels from [plan/LABEL_STRATEGY.md](plan/LABEL_STRATEGY.md).

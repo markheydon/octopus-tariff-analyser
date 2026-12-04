@@ -26,9 +26,9 @@ Sync basic when you want both templates to ship the same non-stack changes (skil
 
    ```bash
    bash scripts/verify-no-em-dash.sh
-   dotnet format Repo.slnx --verify-no-changes
-   dotnet build Repo.slnx -c Release -warnaserror
-   dotnet test Repo.slnx -c Release --no-build
+   dotnet format Octopus.TariffAnalyser.slnx --verify-no-changes
+   dotnet build Octopus.TariffAnalyser.slnx -c Release -warnaserror
+   dotnet test Octopus.TariffAnalyser.slnx -c Release --no-build
    ```
 
 5. Commit on the basic repository and open a PR, or merge via your usual release process. Tag full releases with `template-vYYYY.MM` when you intentionally refresh basic.

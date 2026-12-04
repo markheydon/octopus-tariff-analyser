@@ -1,7 +1,7 @@
 # Versioning Policy
 
-**Project:** Acme.Project
-**Last updated:** (date)
+**Project:** Octopus Tariff Analyser
+**Last updated:** 4 December 2026
 
 ---
 

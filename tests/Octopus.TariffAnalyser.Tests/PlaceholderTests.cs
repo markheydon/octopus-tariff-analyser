@@ -1,4 +1,4 @@
-namespace Acme.Project.Tests;
+namespace Octopus.TariffAnalyser.Tests;
 
 public sealed class PlaceholderTests
 {

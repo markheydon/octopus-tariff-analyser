@@ -21,7 +21,7 @@
   </ItemGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\..\src\Acme.Project\Acme.Project.csproj" />
+    <ProjectReference Include="..\..\src\Octopus.TariffAnalyser\Octopus.TariffAnalyser.csproj" />
   </ItemGroup>
 
 </Project>
