@@ -41,4 +41,4 @@ R4 can be specified once R1 is done; it is ordered after R3 in the table because
 | Spanning agreements | Report and do not blend in R1. |
 | Solution / projects | [Octopus.TariffAnalyser.slnx](Octopus.TariffAnalyser.slnx), `Octopus.TariffAnalyser` / `Octopus.TariffAnalyser.Tests`. |
 | Spec Kit | `specify init` deferred until Dev Container setup by maintainer. |
-| Local API key | Each developer customises [solo-vault.json](solo-vault.json) (`vault` + secret `octopus-energy-dashboard-api-key` for `OCTOPUS_ENERGY_API_KEY`); see [README.md](README.md). |
+| Local API key | [solo-vault.json](solo-vault.json) maps `OCTOPUS_ENERGY_API_KEY` → secret `octopus-energy-api-key` (aligned with other Octopus projects); forks customise `vault`. |
