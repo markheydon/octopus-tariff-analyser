@@ -16,6 +16,7 @@ Project-authored agent skills live in `.agents/skills/`. Cursor plugin skills lo
 <!-- END STACK:ASPIRE -->
 | `src/**/*.cs` | [csharp.mdc](csharp.mdc) | `implementation-guardrails`, `csharp-refactoring`, `dotnet-inspect`, `msbuild`, plugin skills per table in rule |
 | `tests/**/*.cs` | [testing.mdc](testing.mdc) | `run-tests`, `code-testing`, `platform-detection` |
+| `src/**/*.razor` | [csharp.mdc](csharp.mdc) | `blueprint-blazor`, `author-component` (`dotnet-blazor` plugin) |
 | `**/*.md` (except `adr/`) | [markdown.mdc](markdown.mdc) | `project-documentation` |
 | `adr/*.md` | [adr.mdc](adr.mdc) | `create-architectural-decision-record` |
 <!-- BEGIN STACK:SPECKIT -->
