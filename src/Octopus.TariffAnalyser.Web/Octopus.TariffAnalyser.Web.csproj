@@ -1,0 +1,23 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="BlazorBlueprint.Components" />
+    <PackageReference Include="OctopusEnergy.Client" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Octopus.TariffAnalyser\Octopus.TariffAnalyser.csproj" />
+    <ProjectReference Include="..\Octopus.TariffAnalyser.ServiceDefaults\Octopus.TariffAnalyser.ServiceDefaults.csproj" />
+  </ItemGroup>
+
+  <Target Name="BuildTailwind" BeforeTargets="Build" Condition="Exists('package.json') AND Exists('$(MSBuildProjectDirectory)/node_modules/tailwindcss')">
+    <Exec Command="npm run build:css" WorkingDirectory="$(MSBuildProjectDirectory)" />
+  </Target>
+
+</Project>
