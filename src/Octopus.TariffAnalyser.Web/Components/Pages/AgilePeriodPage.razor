@@ -1,0 +1,147 @@
+@page "/"
+@rendermode InteractiveServer
+@inject AgilePeriodReportService ReportService
+
+@if (_loading)
+{
+    <BbCard Class="p-6">
+        <BbSkeleton Class="h-6 w-64 mb-4" />
+        <BbSkeleton Class="h-32 w-full" />
+    </BbCard>
+}
+else
+{
+    <ReportRequestForm
+        AccountNumbers="_accountNumbers"
+        ImportMeters="_importMeters"
+        @bind-SelectedAccountNumber="_selectedAccount"
+        @bind-SelectedMeter="_selectedMeter"
+        OnSubmit="RunReportAsync" />
+
+    @if (_blockingReport is not null && !IsPriced(_blockingReport.Outcome))
+    {
+        <RefusalAlert Report="_blockingReport" />
+    }
+
+    @if (_runResult is not null)
+    {
+        var report = _runResult.Report;
+        if (IsPriced(report.Outcome))
+        {
+            <BbAlert Variant="AlertVariant.Default">
+                <BbAlertDescription>
+                    Historical Agile cost, including VAT. This is not an Octopus bill.
+                </BbAlertDescription>
+            </BbAlert>
+            <CostSummary Report="report" />
+            @if (_runResult.DailyBars.Any(b => b.UnroundedEnergyCostPounds > 0))
+            {
+                <DailyEnergyChart Bars="_runResult.DailyBars" />
+                <DayRateChart
+                    RangeStart="_rangeStart"
+                    RangeEnd="_rangeEnd"
+                    SelectedDay="_selectedChartDay"
+                    SelectedDayChanged="OnChartDayChanged"
+                    Series="_dayRateSeries" />
+            }
+            @if (report.UnmatchedSlots.Count > 0)
+            {
+                <UnmatchedIntervalTable Slots="report.UnmatchedSlots" />
+            }
+        }
+        else if (report.Outcome == ReportOutcome.NoPricedHalfHour)
+        {
+            <RefusalAlert Report="report" />
+            <UnmatchedIntervalTable Slots="report.UnmatchedSlots" />
+        }
+        else
+        {
+            <RefusalAlert Report="report" />
+        }
+    }
+}
+
+@code {
+    private bool _loading = true;
+    private IReadOnlyList<string> _accountNumbers = [];
+    private IReadOnlyList<ImportMeter> _importMeters = [];
+    private string? _selectedAccount;
+    private ImportMeter? _selectedMeter;
+    private PeriodCostReport? _blockingReport;
+    private AgilePeriodRunResult? _runResult;
+    private DateOnly _rangeStart;
+    private DateOnly _rangeEnd;
+    private DateOnly _selectedChartDay;
+    private DayRateSeries? _dayRateSeries;
+
+    protected override async Task OnInitializedAsync()
+    {
+        var accounts = await ReportService.DiscoverAccountsAsync();
+        if (accounts.BlockingReport is not null)
+        {
+            _blockingReport = accounts.BlockingReport;
+            _loading = false;
+            return;
+        }
+
+        _accountNumbers = accounts.AccountNumbers;
+        _selectedAccount = _accountNumbers.Count == 1 ? _accountNumbers[0] : null;
+        if (_selectedAccount is not null)
+        {
+            await LoadMetersAsync(_selectedAccount);
+        }
+
+        _loading = false;
+    }
+
+    private async Task LoadMetersAsync(string accountNumber)
+    {
+        var meters = await ReportService.DiscoverMetersAsync(accountNumber);
+        if (meters.BlockingReport is not null)
+        {
+            _blockingReport = meters.BlockingReport;
+            _importMeters = [];
+            return;
+        }
+
+        _blockingReport = null;
+        _importMeters = meters.ImportMeters;
+        _selectedMeter = _importMeters.Count == 1 ? _importMeters[0] : null;
+    }
+
+    private async Task RunReportAsync(AnalysisRequest request)
+    {
+        _loading = true;
+        _runResult = null;
+        StateHasChanged();
+
+        _runResult = await ReportService.RunReportAsync(request);
+        _rangeStart = request.StartDate;
+        _rangeEnd = request.EndDate;
+        _selectedChartDay = request.StartDate;
+        UpdateDayRateSeries();
+
+        _loading = false;
+    }
+
+    private Task OnChartDayChanged(DateOnly day)
+    {
+        _selectedChartDay = day;
+        UpdateDayRateSeries();
+        return Task.CompletedTask;
+    }
+
+    private void UpdateDayRateSeries()
+    {
+        if (_runResult is null)
+        {
+            _dayRateSeries = null;
+            return;
+        }
+
+        _dayRateSeries = ReportChartSeries.BuildDayRateSeries(_selectedChartDay, _runResult.Slots);
+    }
+
+    private static bool IsPriced(ReportOutcome outcome) =>
+        outcome is ReportOutcome.Complete or ReportOutcome.Incomplete;
+}

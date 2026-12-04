@@ -50,6 +50,7 @@ UK English in documentation, comments, and user-facing text. Do not use the em d
 | `code-review` | PR or branch review before merge (see `.cursor/commands/loop-code-review.md`) |
 | `implementation-guardrails` | Non-trivial implementation, refactors, analyzer/build fixes, EF migrations, new abstractions - root-cause and proportionality discipline |
 | `dotnet-inspect` | Evidence-first .NET package and API investigation |
+| `blueprint-blazor` | Blazor UI with BlazorBlueprint (`Bb*` components); fetch LLM docs from blazorblueprintui.com/llms/ |
 
 ### Precedence (repository guidance wins)
 

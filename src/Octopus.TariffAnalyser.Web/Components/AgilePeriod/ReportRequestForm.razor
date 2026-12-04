@@ -1,0 +1,115 @@
+<BbCard Class="p-6 report-grid">
+    @if (AccountOptions.Count > 1)
+    {
+        <div>
+            <label class="text-sm font-medium">Account</label>
+            <BbSelect TValue="string" @bind-Value="SelectedAccountValue" Options="@AccountOptions" Placeholder="Choose account" />
+        </div>
+    }
+
+    @if (MeterOptions.Count > 1)
+    {
+        <div>
+            <label class="text-sm font-medium">Import meter</label>
+            <BbSelect TValue="string" @bind-Value="SelectedMeterValue" Options="@MeterOptions" Placeholder="Choose meter" />
+        </div>
+    }
+
+    <div>
+        <label class="text-sm font-medium">Date range</label>
+        <BbDateRangePicker @bind-Value="DateRange" ShowPresets="true" MaxDate="DateTime.Today" />
+    </div>
+
+    <BbButton Disabled="@(!CanSubmit)" OnClick="SubmitAsync">Run report</BbButton>
+</BbCard>
+
+@code {
+    [Parameter]
+    public IReadOnlyList<string> AccountNumbers { get; set; } = [];
+
+    [Parameter]
+    public IReadOnlyList<ImportMeter> ImportMeters { get; set; } = [];
+
+    [Parameter]
+    public string? SelectedAccountNumber { get; set; }
+
+    [Parameter]
+    public EventCallback<string?> SelectedAccountNumberChanged { get; set; }
+
+    [Parameter]
+    public ImportMeter? SelectedMeter { get; set; }
+
+    [Parameter]
+    public EventCallback<ImportMeter?> SelectedMeterChanged { get; set; }
+
+    [Parameter]
+    public EventCallback<AnalysisRequest> OnSubmit { get; set; }
+
+    private DateRange? DateRange { get; set; }
+    private string SelectedAccountValue { get; set; } = string.Empty;
+    private string SelectedMeterValue { get; set; } = string.Empty;
+
+    private List<SelectOption<string>> AccountOptions =>
+        AccountNumbers.Select(a => new SelectOption<string>(a, a)).ToList();
+
+    private List<SelectOption<string>> MeterOptions =>
+        ImportMeters.Select(m => new SelectOption<string>(MeterKey(m), $"{m.Mpan} ({m.SerialNumber})")).ToList();
+
+    private bool CanSubmit =>
+        !string.IsNullOrWhiteSpace(ResolvedAccount)
+        && ResolvedMeter is not null
+        && DateRange is { } range
+        && range.Start.Date <= range.End.Date;
+
+    private string? ResolvedAccount =>
+        AccountNumbers.Count == 1 ? AccountNumbers[0] :
+        string.IsNullOrWhiteSpace(SelectedAccountValue) ? null : SelectedAccountValue;
+
+    private ImportMeter? ResolvedMeter
+    {
+        get
+        {
+            if (ImportMeters.Count == 1)
+            {
+                return ImportMeters[0];
+            }
+
+            return ImportMeters.FirstOrDefault(m => MeterKey(m) == SelectedMeterValue);
+        }
+    }
+
+    protected override void OnParametersSet()
+    {
+        if (!string.IsNullOrWhiteSpace(SelectedAccountNumber))
+        {
+            SelectedAccountValue = SelectedAccountNumber;
+        }
+
+        if (SelectedMeter is not null)
+        {
+            SelectedMeterValue = MeterKey(SelectedMeter);
+        }
+    }
+
+    private async Task SubmitAsync()
+    {
+        if (!CanSubmit || ResolvedMeter is null || DateRange is null || string.IsNullOrWhiteSpace(ResolvedAccount))
+        {
+            return;
+        }
+
+        await SelectedAccountNumberChanged.InvokeAsync(ResolvedAccount);
+        await SelectedMeterChanged.InvokeAsync(ResolvedMeter);
+
+        var request = new AnalysisRequest(
+            ResolvedAccount,
+            ResolvedMeter.Mpan,
+            ResolvedMeter.SerialNumber,
+            DateOnly.FromDateTime(DateRange.Start.Date),
+            DateOnly.FromDateTime(DateRange.End.Date));
+
+        await OnSubmit.InvokeAsync(request);
+    }
+
+    private static string MeterKey(ImportMeter meter) => $"{meter.Mpan}|{meter.SerialNumber}";
+}

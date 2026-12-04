@@ -1,0 +1,242 @@
+using System.Net;
+using Octopus.TariffAnalyser.Models;
+using Octopus.TariffAnalyser.Presentation;
+using Octopus.TariffAnalyser.Pricing;
+using Octopus.TariffAnalyser.Time;
+using OctopusEnergy.Client;
+using OctopusEnergy.Client.Models.Accounts;
+using OctopusEnergy.Client.Models.Consumption;
+using OctopusEnergy.Client.Models.Products;
+using OctopusEnergy.Client.Models.Viewer;
+
+namespace Octopus.TariffAnalyser.Web.Services;
+
+/// <summary>
+/// Loads Octopus data and runs the pure period cost calculator for the UI.
+/// </summary>
+public sealed class AgilePeriodReportService(IOctopusEnergyClient client)
+{
+    /// <summary>
+    /// Loads account numbers for the configured API key.
+    /// </summary>
+    public async Task<AccountDiscovery> DiscoverAccountsAsync(CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            var viewer = await client.Viewer.GetViewerAsync(cancellationToken).ConfigureAwait(false);
+            var numbers = viewer.AccountNumbers?.ToList() ?? [];
+            if (numbers.Count == 0)
+            {
+                return new AccountDiscovery
+                {
+                    BlockingReport = Refusal(ReportOutcome.NoAccounts, "No accounts are linked to this API key.").Report,
+                };
+            }
+
+            return new AccountDiscovery { AccountNumbers = numbers };
+        }
+        catch (Exception ex) when (IsApiFailure(ex))
+        {
+            return new AccountDiscovery { BlockingReport = ApiFailureReport(ex).Report };
+        }
+    }
+
+    /// <summary>
+    /// Lists import meters for an account.
+    /// </summary>
+    public async Task<MeterDiscovery> DiscoverMetersAsync(
+        string accountNumber,
+        CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            var account = await client.Accounts.GetAsync(accountNumber, cancellationToken).ConfigureAwait(false);
+            var meters = MapImportMeters(account);
+            if (meters.Count == 0)
+            {
+                return new MeterDiscovery
+                {
+                    BlockingReport = Refusal(ReportOutcome.NoImportMeter, "No import electricity meters were found on this account.").Report,
+                };
+            }
+
+            return new MeterDiscovery { ImportMeters = meters };
+        }
+        catch (Exception ex) when (IsApiFailure(ex))
+        {
+            return new MeterDiscovery { BlockingReport = ApiFailureReport(ex).Report };
+        }
+    }
+
+    /// <summary>
+    /// Runs the period cost calculator for one resolved request.
+    /// </summary>
+    public async Task<AgilePeriodRunResult> RunReportAsync(
+        AnalysisRequest request,
+        CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            var account = await client.Accounts.GetAsync(request.AccountNumber, cancellationToken).ConfigureAwait(false);
+            var meters = MapImportMeters(account);
+            var meter = meters.FirstOrDefault(m =>
+                m.Mpan == request.Mpan && m.SerialNumber == request.MeterSerialNumber);
+
+            if (meter is null)
+            {
+                return Refusal(ReportOutcome.NoImportMeter, "The selected meter was not found on this account.");
+            }
+
+            var periodFrom = AnalysisPeriod.RangeStartInstant(request.StartDate);
+            var periodTo = AnalysisPeriod.RangeEndExclusiveInstant(request.EndDate);
+
+            var consumptionRequest = new ConsumptionListRequest
+            {
+                PeriodFrom = periodFrom,
+                PeriodTo = periodTo,
+            };
+
+            var consumption = await ToListAsync(
+                client.Consumption.ListElectricityAsync(
+                    request.Mpan,
+                    request.MeterSerialNumber,
+                    consumptionRequest,
+                    cancellationToken),
+                cancellationToken).ConfigureAwait(false);
+
+            if (!AgreementScopeValidator.TryResolveSingleAgileAgreement(
+                    meter,
+                    request.StartDate,
+                    request.EndDate,
+                    out var agreement,
+                    out var scopeReport))
+            {
+                return new AgilePeriodRunResult { Report = scopeReport };
+            }
+
+            var tariff = agreement!.ParsedTariffCode
+                ?? TariffCode.Parse(agreement.TariffCode);
+
+            var chargeRequest = new TariffChargeListRequest
+            {
+                PeriodFrom = periodFrom,
+                PeriodTo = periodTo,
+            };
+
+            var unitRates = await ToListAsync(
+                client.TariffRates.ListStandardUnitRatesAsync(tariff, chargeRequest, cancellationToken),
+                cancellationToken).ConfigureAwait(false);
+
+            var standing = await ToListAsync(
+                client.TariffRates.ListStandingChargesAsync(tariff, chargeRequest, cancellationToken),
+                cancellationToken).ConfigureAwait(false);
+
+            var calculation = PeriodCostCalculator.CalculateWithSlots(
+                request,
+                meter,
+                consumption,
+                unitRates,
+                standing);
+
+            var pricedSlots = calculation.Slots
+                .Where(s => Matching.HalfHourSlotClassifier.IsPriced(s.Classification))
+                .ToList();
+
+            var dailyBars = pricedSlots.Count > 0
+                ? ReportChartSeries.BuildDailyEnergyBars(
+                    request.StartDate,
+                    request.EndDate,
+                    pricedSlots)
+                : [];
+
+            return new AgilePeriodRunResult
+            {
+                Report = calculation.Report,
+                Slots = calculation.Slots,
+                DailyBars = dailyBars,
+            };
+        }
+        catch (Exception ex) when (IsApiFailure(ex))
+        {
+            return ApiFailureReport(ex);
+        }
+    }
+
+    private static List<ImportMeter> MapImportMeters(Account account)
+    {
+        var result = new List<ImportMeter>();
+        foreach (var property in account.Properties)
+        {
+            foreach (var point in property.ElectricityMeterPoints)
+            {
+                if (point.IsExport == true)
+                {
+                    continue;
+                }
+
+                foreach (var nested in point.Meters)
+                {
+                    var agreements = point.Agreements
+                        .Select(MapAgreement)
+                        .ToList();
+
+                    result.Add(new ImportMeter(point.Mpan, nested.SerialNumber, agreements));
+                }
+            }
+        }
+
+        return result;
+    }
+
+    private static MeterAgreement MapAgreement(TariffAgreement agreement) =>
+        new(
+            agreement.TariffCode,
+            agreement.ParsedTariffCode,
+            agreement.ValidFrom,
+            agreement.ValidTo);
+
+    private static AgilePeriodRunResult Refusal(ReportOutcome outcome, string message) =>
+        new()
+        {
+            Report = new PeriodCostReport
+            {
+                Outcome = outcome,
+                Message = message,
+            },
+        };
+
+    private static AgilePeriodRunResult ApiFailureReport(Exception ex)
+    {
+        var message = ex switch
+        {
+            OctopusEnergyHttpException http when http.StatusCode == HttpStatusCode.Unauthorized =>
+                "Authentication failed. Check the Octopus dashboard API key.",
+            OctopusEnergyHttpException http when http.StatusCode == HttpStatusCode.Forbidden =>
+                "This API key does not have permission to load the requested data.",
+            OctopusEnergyHttpException http when http.StatusCode == HttpStatusCode.NotFound =>
+                "The requested account or meter could not be found.",
+            _ => "The Octopus API request failed. Try again later.",
+        };
+
+        return Refusal(ReportOutcome.ApiFailure, message);
+    }
+
+    private static bool IsApiFailure(Exception ex) =>
+        ex is OctopusEnergyHttpException
+            or OctopusEnergyRequestException
+            or OctopusEnergyApiException
+            or HttpRequestException;
+
+    private static async Task<List<T>> ToListAsync<T>(
+        IAsyncEnumerable<T> source,
+        CancellationToken cancellationToken)
+    {
+        var list = new List<T>();
+        await foreach (var item in source.WithCancellation(cancellationToken).ConfigureAwait(false))
+        {
+            list.Add(item);
+        }
+
+        return list;
+    }
+}
