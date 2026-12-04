@@ -1,36 +1,45 @@
-# C# OSS project template (full)
+# Octopus Tariff Analyser
 
-GitHub template for **Mark Heydon**-style open source .NET repositories: governance markdown, agent skills and rules, CI, optional GitHub Releases on tags, Dev Containers / Codespaces, **Aspire**, **Spec Kit**, and xUnit v3 tests. Works for apps, tools, and general OSS code; use a dedicated library or API-client template when NuGet is the primary deliverable.
+Analyse your Octopus Agile electricity usage and find out whether Agile has actually been saving you money.
 
-**Need a lighter scaffold?** Use the [basic template](https://github.com/markheydon/csharp-oss-template) (no Aspire or Spec Kit). You can slim this repo with `bash scripts/remove-aspire.sh` and `bash scripts/remove-spec-kit.sh`.
+The tool uses your real half-hourly smart-meter consumption, matches it to Agile unit rates and standing charges, and compares the result with meaningful alternatives (starting with a user-supplied flat tariff). Historical facts and counterfactual calculations are always labelled separately. This is retrospective analysis, not a forecast of future prices.
 
-**Using this template:** click **Use this template** on GitHub, then follow [TEMPLATE.md](TEMPLATE.md).
+All Octopus data is retrieved through **[OctopusEnergy.Client](https://github.com/markheydon/octopus-energy-dotnet)**; this repository does not call the Octopus API directly.
 
-**HTTP API client SDK?** Start from [dotnet-api-client-template](https://github.com/markheydon/dotnet-api-client-template) instead (NuGet, typed `HttpClient`, sample console, Pages docs).
+## Status
+
+The product is being bootstrapped: the solution builds and tests, but there is no supported CLI or release artifact yet. Product epics are in [ROADMAP.md](ROADMAP.md); v1 delivery slices (Spec Kit "spec of specs") are in [specs/v1-retrospective-agile-analysis/roadmap.md](specs/v1-retrospective-agile-analysis/roadmap.md). Goals and boundaries: [GOALS.md](GOALS.md), [SCOPE.md](SCOPE.md). How money totals and counterfactuals will be labelled: [docs/explanation/calculation-defaults.md](docs/explanation/calculation-defaults.md).
 
 ## Quick start
 
 In a dev environment with the .NET 10 SDK, or inside the [Dev Container](.devcontainer/devcontainer.json):
 
 ```bash
-dotnet build Repo.slnx -c Release -warnaserror
-dotnet test Repo.slnx -c Release --no-build
+dotnet build Octopus.TariffAnalyser.slnx -c Release -warnaserror
+dotnet test Octopus.TariffAnalyser.slnx -c Release --no-build
 ```
+
+For live Octopus access during development, use a dashboard API key. Root [solo-vault.json](solo-vault.json) maps `OCTOPUS_ENERGY_API_KEY` to Key Vault secret `octopus-energy-api-key` (shared with other Mark Heydon Octopus tooling). Forks should point `vault` and secret names at their own Key Vault. The Dev Container includes Azure CLI and **Solo Dev Vault** (`sv`); after `az login`, run child commands with `sv run -- dotnet …` so the key is not exported to the shell. Never commit API key values.
 
 ## Repository layout
 
 | Path | Purpose |
 |------|---------|
+| `src/Octopus.TariffAnalyser/` | Application code (grows with roadmap slices) |
+| `tests/Octopus.TariffAnalyser.Tests/` | xUnit v3 tests |
+| `docs/` | Product-facing explanations and how-tos ([index](docs/README.md)) |
+| `specs/` | Epic slice roadmaps and future Spec Kit specs |
 | `GOALS.md`, `SCOPE.md`, `CONVENTIONS.md` | Product and coding context for humans and agents |
+| `ROADMAP.md` | Product epic roadmap; feature-scoped slice roadmaps under `specs/<epic>/roadmap.md` |
 | `AGENTS.md` | Operating rules for coding agents |
 | `.agents/skills/` | Agent Skills (`SKILL.md` per folder) |
 | `.cursor/rules/`, `.cursor/commands/` | Optional Cursor-specific rules and commands |
 | `.devcontainer/` | Dev Container for local VS Code / GitHub Codespaces |
-| `scripts/remove-*.sh` | Optional-stack removal (Aspire, Spec Kit, em-dash CI) |
 | `plan/` | Release and PR policy |
 | `adr/` | Architectural decision records |
+| `solo-vault.json` | Local secret name mapping for Solo Dev Vault (forks customise) |
 
-Private repositories can use the same layout; see [TEMPLATE.md](TEMPLATE.md) (section 5).
+**Template note:** This repo started from [csharp-oss-template-full](https://github.com/markheydon/csharp-oss-template-full) (Aspire, Spec Kit, xUnit v3). See [TEMPLATE.md](TEMPLATE.md) for template maintenance, optional stack removal, and Spec Kit `specify init` when you are ready to run a slice cycle.
 
 ## Licence
 

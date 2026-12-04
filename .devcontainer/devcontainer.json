@@ -1,5 +1,5 @@
 {
-  "name": "C# OSS (.NET 10)",
+  "name": "Octopus Tariff Analyser (.NET 10)",
   "image": "mcr.microsoft.com/devcontainers/dotnet:10.0",
   "features": {
     "ghcr.io/markheydon/devcontainer-features/aspire-cli:1": {},
@@ -8,6 +8,7 @@
     "ghcr.io/devcontainers/features/azure-cli:1": {},
     "ghcr.io/markheydon/devcontainer-features/spec-kit:1": {},
     "ghcr.io/markheydon/devcontainer-features/dev-agent-tools:1": {},
+    "ghcr.io/markheydon/devcontainer-features/solo-dev-vault:1": {},
     "ghcr.io/stu-bell/devcontainer-features/cursor-cli:0": {}
   },
   "mounts": [

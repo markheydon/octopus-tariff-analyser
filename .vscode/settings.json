@@ -24,7 +24,7 @@
         "**/obj/**": true,
         "**/.vs/**": true
     },
-    "dotnet.defaultSolution": "Repo.slnx",
+    "dotnet.defaultSolution": "Octopus.TariffAnalyser.slnx",
     "dotnet.formatting.organizeImportsOnFormat": true,
     "editor.formatOnSave": true,
     "[csharp]": {
