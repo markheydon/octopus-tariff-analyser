@@ -13,11 +13,19 @@ builder.Services.AddRazorComponents()
 
 builder.Services.AddBlazorBlueprintComponents();
 
-builder.Services.AddOctopusEnergyClient(options =>
+// GraphQL viewer discovery needs the API key on OctopusEnergyClient, not only on the handler.
+// AddOctopusEnergyClient registers handler-carried auth, which fails obtainKrakenToken (KT-CT-1143).
+builder.Services.AddHttpClient(OctopusEnergyClientOptions.DefaultHttpClientName, client =>
 {
-    options.ApiKey = builder.Configuration["OCTOPUS_ENERGY_API_KEY"]
+    client.BaseAddress = new Uri(OctopusEnergyClient.DefaultBaseUrl);
+});
+builder.Services.AddSingleton<IOctopusEnergyClient>(sp =>
+{
+    var apiKey = sp.GetRequiredService<IConfiguration>()["OCTOPUS_ENERGY_API_KEY"]
         ?? Environment.GetEnvironmentVariable("OCTOPUS_ENERGY_API_KEY")
         ?? string.Empty;
+    var httpClient = sp.GetRequiredService<IHttpClientFactory>().CreateClient(OctopusEnergyClientOptions.DefaultHttpClientName);
+    return new OctopusEnergyClient(apiKey, httpClient);
 });
 
 builder.Services.AddScoped<AgilePeriodReportService>();

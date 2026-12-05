@@ -3,7 +3,7 @@
     {
         <div>
             <label class="text-sm font-medium">Account</label>
-            <BbSelect TValue="string" @bind-Value="SelectedAccountValue" Options="@AccountOptions" Placeholder="Choose account" />
+            <BbSelect TValue="string" Value="SelectedAccountValue" ValueChanged="OnAccountValueChangedAsync" Options="@AccountOptions" Placeholder="Choose account" />
         </div>
     }
 
@@ -109,6 +109,15 @@
             DateOnly.FromDateTime(DateRange.End.Date));
 
         await OnSubmit.InvokeAsync(request);
+    }
+
+    private async Task OnAccountValueChangedAsync(string value)
+    {
+        SelectedAccountValue = value;
+        SelectedMeterValue = string.Empty;
+        var account = string.IsNullOrWhiteSpace(value) ? null : value;
+        await SelectedAccountNumberChanged.InvokeAsync(account);
+        await SelectedMeterChanged.InvokeAsync(null);
     }
 
     private static string MeterKey(ImportMeter meter) => $"{meter.Mpan}|{meter.SerialNumber}";

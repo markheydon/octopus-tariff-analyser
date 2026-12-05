@@ -11,12 +11,14 @@ Validation after implementation. This is not the implementation itself.
 
 ## Secret
 
-From the repository root, with the key already in the environment (for example via Solo Dev Vault and `solo-vault.json`):
+From the repository root, with Solo Dev Vault and `solo-vault.json` after `az login` (vault injects `OCTOPUS_ENERGY_API_KEY` only for the child process):
 
 ```bash
-aspire secret set Parameters:octopus-api-key --envvar OCTOPUS_ENERGY_API_KEY \
+sv run aspire secret set Parameters:octopus-api-key --envvar OCTOPUS_ENERGY_API_KEY \
   --apphost src/Octopus.TariffAnalyser.AppHost --non-interactive
 ```
+
+Aspire stores the value under `~/.aspire/secrets/` for this AppHost (`ASPIRE_USER_SECRETS_ID`). Later `aspire start` passes it to `web` as `OCTOPUS_ENERGY_API_KEY`; you do not wrap `aspire start` in `sv run` unless you are re-running `secret set`.
 
 Confirm `appsettings.json` under the AppHost and the web project do not contain the key.
 

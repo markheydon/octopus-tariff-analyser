@@ -151,6 +151,15 @@ Single solution at repository root: `src/`, `tests/`, per plan.md.
 
 ---
 
+## Phase 7: Convergence
+
+**Purpose**: Close gaps found comparing the codebase to spec/plan after implement sign-off.
+
+- [X] T063 [US3] Reload import meters when the user changes account in `ReportRequestForm` so scenario 8 shows the correct meter list before submit (`AgilePeriodPage.razor`, `ReportRequestForm.razor`)
+- [X] T064 Re-run T060 manual `quickstart.md` scenario table with Aspire and a live Octopus key (`sv run` after `az login`); note any failures only in `quickstart.md`
+
+---
+
 ## Dependencies & Execution Order
 
 ### Phase Dependencies

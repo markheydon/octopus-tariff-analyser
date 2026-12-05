@@ -209,12 +209,24 @@ public sealed class AgilePeriodReportService(IOctopusEnergyClient client)
     {
         var message = ex switch
         {
+            OctopusEnergyKrakenException kraken => SafeApiMessage(kraken.Message),
+            OctopusEnergyApiException api when api.StatusCode == HttpStatusCode.Unauthorized =>
+                "Authentication failed. Check the Octopus dashboard API key.",
+            OctopusEnergyApiException api when api.StatusCode == HttpStatusCode.Forbidden =>
+                "This API key does not have permission to load the requested data.",
+            OctopusEnergyApiException api when api.StatusCode == HttpStatusCode.NotFound =>
+                "The requested account or meter could not be found.",
+            OctopusEnergyApiException api => SafeApiMessage(api.Detail ?? api.Message),
             OctopusEnergyHttpException http when http.StatusCode == HttpStatusCode.Unauthorized =>
                 "Authentication failed. Check the Octopus dashboard API key.",
             OctopusEnergyHttpException http when http.StatusCode == HttpStatusCode.Forbidden =>
                 "This API key does not have permission to load the requested data.",
             OctopusEnergyHttpException http when http.StatusCode == HttpStatusCode.NotFound =>
                 "The requested account or meter could not be found.",
+            OctopusEnergyRequestException request when request.Message.Contains("API key", StringComparison.OrdinalIgnoreCase) =>
+                "Authentication failed. Check the Octopus dashboard API key.",
+            OctopusEnergyRequestException request => SafeApiMessage(request.Message),
+            HttpRequestException => "The Octopus API could not be reached. Check your network connection and try again.",
             _ => "The Octopus API request failed. Try again later.",
         };
 
@@ -225,7 +237,23 @@ public sealed class AgilePeriodReportService(IOctopusEnergyClient client)
         ex is OctopusEnergyHttpException
             or OctopusEnergyRequestException
             or OctopusEnergyApiException
+            or OctopusEnergyKrakenException
             or HttpRequestException;
+
+    private static string SafeApiMessage(string? raw)
+    {
+        if (string.IsNullOrWhiteSpace(raw))
+        {
+            return "The Octopus API request failed. Try again later.";
+        }
+
+        if (raw.Contains("sk_live", StringComparison.Ordinal) || raw.Contains("sk_test", StringComparison.Ordinal))
+        {
+            return "The Octopus API request failed. Try again later.";
+        }
+
+        return raw.Length > 280 ? raw[..280] + "…" : raw;
+    }
 
     private static async Task<List<T>> ToListAsync<T>(
         IAsyncEnumerable<T> source,

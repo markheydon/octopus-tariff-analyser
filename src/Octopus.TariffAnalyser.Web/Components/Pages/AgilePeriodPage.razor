@@ -14,7 +14,8 @@ else
     <ReportRequestForm
         AccountNumbers="_accountNumbers"
         ImportMeters="_importMeters"
-        @bind-SelectedAccountNumber="_selectedAccount"
+        SelectedAccountNumber="_selectedAccount"
+        SelectedAccountNumberChanged="OnAccountChangedAsync"
         @bind-SelectedMeter="_selectedMeter"
         OnSubmit="RunReportAsync" />
 
@@ -91,6 +92,25 @@ else
             await LoadMetersAsync(_selectedAccount);
         }
 
+        _loading = false;
+    }
+
+    private async Task OnAccountChangedAsync(string? accountNumber)
+    {
+        _selectedAccount = accountNumber;
+        _selectedMeter = null;
+        _runResult = null;
+        _blockingReport = null;
+
+        if (string.IsNullOrWhiteSpace(accountNumber))
+        {
+            _importMeters = [];
+            return;
+        }
+
+        _loading = true;
+        StateHasChanged();
+        await LoadMetersAsync(accountNumber);
         _loading = false;
     }
 

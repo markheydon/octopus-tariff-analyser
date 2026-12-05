@@ -19,7 +19,7 @@ dotnet build Octopus.TariffAnalyser.slnx -c Release -warnaserror
 dotnet test Octopus.TariffAnalyser.slnx -c Release --no-build
 ```
 
-For live Octopus access during development, use a dashboard API key. Root [solo-vault.json](solo-vault.json) maps `OCTOPUS_ENERGY_API_KEY` to Key Vault secret `octopus-energy-api-key` (shared with other Mark Heydon Octopus tooling). Forks should point `vault` and secret names at their own Key Vault. The Dev Container includes Azure CLI and **Solo Dev Vault** (`sv`); after `az login`, run child commands with `sv run -- dotnet …` so the key is not exported to the shell. Never commit API key values.
+For live Octopus access during development, use a dashboard API key. Root [solo-vault.json](solo-vault.json) maps `OCTOPUS_ENERGY_API_KEY` to Key Vault secret `octopus-energy-api-key` (shared with other Mark Heydon Octopus tooling). Forks should point `vault` and secret names at their own Key Vault. The Dev Container includes Azure CLI and **Solo Dev Vault** (`sv`); after `az login`, wrap commands that need the key in `sv run` (no `--` separator), for example `sv run aspire secret set Parameters:octopus-api-key --envvar OCTOPUS_ENERGY_API_KEY --apphost src/Octopus.TariffAnalyser.AppHost --non-interactive`. After the parameter is stored, use plain `aspire start`; you do not need `sv run` for every Aspire command. Never commit API key values.
 
 ## Repository layout
 
