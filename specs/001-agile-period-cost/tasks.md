@@ -79,7 +79,7 @@ Single solution at repository root: `src/`, `tests/`, per plan.md.
 - [X] T026 [US1] Build `AgreementDay` rows and `Rates complete` checks per local date before pricing (`data-model.md` `Agreement day.Rates complete`) in `src/Octopus.TariffAnalyser/Pricing/AgreementDayBuilder.cs`
 - [X] T027 [US1] Build daily unrounded energy bar series and day step-rate series from a complete or incomplete report without monthly, peak, or ranking totals (`data-model.md` `Presentation series`) in `src/Octopus.TariffAnalyser/Presentation/ReportChartSeries.cs`
 - [X] T028 [P] [US1] Unit tests: complete March-style period, negative unit rate reduces energy cost, period total equals rounded energy plus rounded standing in `tests/Octopus.TariffAnalyser.Tests/Pricing/PeriodCostCalculatorCompleteTests.cs`
-- [X] T029 [US1] Wire AppHost secret parameter `octopus-api-key` to `web` env `OCTOPUS_ENERGY_API_KEY` per `contracts/aspire-resources.md` in `src/Octopus.TariffAnalyser.AppHost/Program.cs` (confirm API with `aspire docs api` on the installed CLI before editing)
+- [X] T029 [US1] Wire AppHost secret parameter `octopus-api-key` to `web` env `OCTOPUS_ENERGY_API_KEY` per `contracts/aspire-resources.md` in `src/Octopus.TariffAnalyser.AppHost/AppHost.cs` (confirm API with `aspire docs api` on the installed CLI before editing)
 - [X] T030 [US1] Register `AddOctopusEnergyClient` and bind `OctopusEnergyClientOptions.ApiKey` from environment in `src/Octopus.TariffAnalyser.Web/Program.cs` (no key in `appsettings.json`)
 - [X] T031 [US1] Call `AddServiceDefaults()` and configure Interactive Server render mode in `src/Octopus.TariffAnalyser.Web/Program.cs`
 - [X] T032 [US1] Configure BlazorBlueprint host (`AddBlazorBlueprintComponents`, stylesheet order, `theme-init.js`, imports) per `contracts/ui-report.md` and `.agents/skills/blueprint-blazor/references/host-setup.md` in `src/Octopus.TariffAnalyser.Web/`
@@ -129,7 +129,7 @@ Single solution at repository root: `src/`, `tests/`, per plan.md.
 - [X] T049 [US3] Implement agreement overlap resolution and `MultipleAgreements` / `NotAgile` outcomes (name each tariff and dates in range) using `AgileTariffRules` in `src/Octopus.TariffAnalyser/Pricing/AgreementScopeValidator.cs`
 - [X] T050 [US3] Map failed `AnalysisRequest` validation (T008 whole-date and ordering rules) to `RejectedRange` outcome at calculator entry (`data-model.md` `Analysis request`, FR-016) in `src/Octopus.TariffAnalyser/Pricing/PeriodCostCalculator.cs`
 - [X] T051 [P] [US3] Unit tests: two agreements in range, Economy 7 not Agile, invalid date range in `tests/Octopus.TariffAnalyser.Tests/Pricing/AgreementScopeValidatorTests.cs`
-- [X] T052 [US3] Implement viewer account discovery and `ChooseAccount` / `NoAccounts` handling per `data-model.md` `Account choice.Account numbers` (account numbers only) in `src/Octopus.TariffAnalyser.Web/Services/AgilePeriodReportService.cs`
+- [X] T052 [US3] Implement viewer account discovery, loadable-account filtering, property hints for pickers, and `NoAccounts` handling per `data-model.md` `Account choice` in `src/Octopus.TariffAnalyser.Web/Services/AgilePeriodReportService.cs`
 - [X] T053 [US3] Implement import meter listing, `ChooseMeter` / `NoImportMeter`, and auto-select when exactly one import meter (FR-015) in `src/Octopus.TariffAnalyser.Web/Services/AgilePeriodReportService.cs`
 - [X] T062 [US3] Extend `RefusalAlert.razor` for US3 blocking outcomes and API failure copy per `contracts/ui-report.md` in `src/Octopus.TariffAnalyser.Web/Components/AgilePeriod/RefusalAlert.razor`
 - [X] T055 [US3] Extend `ReportRequestForm.razor` with `BbSelect` for multiple accounts and meters, disabled submit until resolved in `src/Octopus.TariffAnalyser.Web/Components/AgilePeriod/ReportRequestForm.razor`
@@ -157,6 +157,16 @@ Single solution at repository root: `src/`, `tests/`, per plan.md.
 
 - [X] T063 [US3] Reload import meters when the user changes account in `ReportRequestForm` so scenario 8 shows the correct meter list before submit (`AgilePeriodPage.razor`, `ReportRequestForm.razor`)
 - [X] T064 Re-run T060 manual `quickstart.md` scenario table with Aspire and a live Octopus key (`sv run` after `az login`); note any failures only in `quickstart.md`
+- [X] T065 [US1] Add `ReportRunProgress.razor` for meter load and report-run feedback on `AgilePeriodPage.razor` per `contracts/ui-report.md`
+- [X] T066 [P] [US3] Add `SupplyLabels` and `AccountChoice` display labels (property hints on pickers only) per `data-model.md` and FR-020 clarification
+
+---
+
+## Phase 8: Spec alignment (2026-12-05)
+
+**Purpose**: Align `spec.md`, `plan.md`, `data-model.md`, `contracts/`, and `research.md` with the shipped codebase so `/speckit-converge` does not treat working behaviour as missing work.
+
+- [X] T067 Reconcile spec artifacts with implementation (property picker hints, form-based account/meter choice, chart visibility rule, loadable-account filtering, package pins, `AppHost.cs`)
 
 ---
 

@@ -9,6 +9,7 @@ Calculation and Octopus reads sit behind one application service. The page does 
 ```text
 AgilePeriodPage                         page, owns the run
 ├── ReportRequestForm                   account, meter, dates, submit
+├── ReportRunProgress                   loading meters or running report
 ├── RefusalAlert                        blocking explanation
 ├── CostSummary                         headline figures
 │   └── SummaryFigure                   one labelled amount (repeated)
@@ -20,7 +21,8 @@ AgilePeriodPage                         page, owns the run
 | Component | Action | State it owns | Role |
 | --- | --- | --- | --- |
 | `AgilePeriodPage` | Create | Account list, selected account, meter list, selected meter, date range, report, selected chart day, loading and error | Load choices, call the application service, lay out the outcome |
-| `ReportRequestForm` | Create | Draft edits only until submit | Choose account (when listed), meter (when listed), whole-date range |
+| `ReportRequestForm` | Create | Draft edits only until submit | Choose account (when listed), meter (when listed), whole-date range with presets; `MaxDate` is today |
+| `ReportRunProgress` | Create | None | `BbSpinner` plus title and detail while meters load or the report runs |
 | `RefusalAlert` | Create | None | Show a refusal or API failure |
 | `CostSummary` | Create | None | Historical label, VAT basis, coverage, the money figures |
 | `SummaryFigure` | Create | None | One figure: label, value, short note |
@@ -50,10 +52,13 @@ AgilePeriodPage
 
 ### Request
 
-- If several accounts come back, a `BbSelect` lists account numbers. Nothing is pre-selected.
-- If several import meters come back, a `BbSelect` lists MPAN and serial. Nothing is pre-selected.
-- `BbDateRangePicker` for the inclusive local dates. The submit button stays disabled until the range is valid and a meter is resolved.
-- While a run is in progress, a `BbSkeleton` or `BbSpinner` replaces the previous report so a stale total cannot be read as the new one.
+- If several loadable accounts come back, a `BbSelect` lists account numbers with optional property address hints (`SupplyLabels`). Nothing is pre-selected.
+- If exactly one loadable account exists, it is selected on page load (no account picker).
+- If several import meters come back, a `BbSelect` lists MPAN, serial, and optional property hint. Nothing is pre-selected.
+- If exactly one import meter exists, it is selected when meters finish loading.
+- `BbDateRangePicker` for the inclusive local dates (`ShowPresets`, capped at today). The submit button stays disabled until the range is valid and account and meter are resolved.
+- While meters load or a report runs, `ReportRunProgress` appears below the form and the previous report is cleared so a stale total cannot be read as the new one. The submit button shows a small spinner and "Running report…" during a run.
+- Initial page load uses a skeleton card until account discovery completes.
 - The API key is never an input and never appears in the markup.
 
 ### Complete or incomplete report
@@ -67,8 +72,8 @@ Order, top to bottom:
    - standing charge (pounds, inc VAT) and the number of local days
    - period total (pounds, inc VAT)
    - effective average unit rate (p/kWh to 2 decimal places), or "not applicable" when priced consumption is zero
-3. `DailyEnergyChart` when at least one slot is priced. Caption: daily bars are unrounded half-hour charges grouped by local date; the energy cost above is the period sum rounded once. `BbBarChart` with `BbXAxis` on the date, `BbYAxis` in pounds, `BbChartTooltip`, one `BbBar`.
-4. `DayRateChart`. A date control limited to the requested range, defaulting to the start date. `BbLineChart` with `BbLine` `CurveType.Step` on the inc-VAT unit rate (p/kWh). `BbYAxis` may include zero so a negative rate is obvious. Unmatched slots are breaks, not zero. A line of text states the priced kWh for that day. No cheapest or dearest label.
+3. `DailyEnergyChart` when at least one priced slot has non-zero unrounded energy cost for the period (an all-zero consumption period still shows summary figures but not charts). Caption: daily bars are unrounded half-hour charges grouped by local date; the energy cost above is the period sum rounded once. `BbBarChart` with `BbXAxis` on the date, `BbYAxis` in pounds, `BbChartTooltip`, one `BbBar`.
+4. `DayRateChart` under the same visibility rule as the daily chart. A date control limited to the requested range, defaulting to the start date. `BbLineChart` with `BbLine` `CurveType.Step` on the inc-VAT unit rate (p/kWh). `BbYAxis` may include zero so a negative rate is obvious. Unmatched slots are breaks, not zero. A line of text states the priced kWh for that day. No cheapest or dearest label.
 5. `UnmatchedIntervalTable` (`BbDataTable`) when any expected slot is unmatched: local start, and consumption when a reading exists. Empty consumption stays blank, not zero.
 
 `BbEmpty` is not used for a successful empty-looking chart. A refused or unpriced run uses the alert path instead of an empty chart widget.
@@ -87,7 +92,7 @@ Order, top to bottom:
 
 ### Explicitly absent
 
-Monthly totals, 16:00-19:00 peak split, slot rankings, export, gas, other tariffs, bill reconciliation, contact details, payments, bills (FR-017, FR-020).
+Monthly totals, 16:00-19:00 peak split, slot rankings, export, gas, other tariffs, bill reconciliation, payments, bills (FR-017, FR-020). Property address hints on pickers only, not on the priced report.
 
 ## Host wiring
 

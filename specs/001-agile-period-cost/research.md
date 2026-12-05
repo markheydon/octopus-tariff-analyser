@@ -6,7 +6,7 @@ Decisions for [spec.md](spec.md). Versions below were observed on 4 December 202
 
 **Decision:** One Blazor Web App, Interactive Server, modelled in a .NET Aspire AppHost. The existing class library keeps the cost calculator. A ServiceDefaults project wires health checks and telemetry for the web resource only.
 
-**Rationale:** The report is a local, single-user run ([spec.md](spec.md) assumptions). Interactive Server keeps the dashboard API key on the server. The calculator must stay unit-testable without the UI or live Octopus calls (constitution III). Aspire CLI `17.0.0` is installed, and there is no AppHost in the repo yet. Official parameter docs for this CLI show a C# AppHost passing values with `AddDotnetProject` and `WithEnvironment` (`aspire docs get external-parameters`).
+**Rationale:** The report is a local, single-user run ([spec.md](spec.md) assumptions). Interactive Server keeps the dashboard API key on the server. The calculator must stay unit-testable without the UI or live Octopus calls (constitution III). The Aspire AppHost lives in `src/Octopus.TariffAnalyser.AppHost/AppHost.cs`. Official parameter docs show a C# AppHost passing values with `AddDotnetProject` and `WithEnvironment` (`aspire docs get external-parameters`).
 
 **Alternatives considered:**
 
@@ -43,13 +43,15 @@ Implementation confirms `AddDotnetProject` and `AddParameter` against `aspire do
 | Need | SDK surface |
 | --- | --- |
 | Account numbers for the API key | `client.Viewer.GetViewerAsync` → `ViewerDetail.AccountNumbers` only |
-| Import meters and agreements | `client.Accounts.GetAsync(accountNumber)` |
+| Import meters, agreements, and picker labels | `client.Accounts.GetAsync(accountNumber)`; address line 1, town, and postcode format optional property summaries for account and meter pickers only (not on the priced report) |
 | Half-hourly import consumption | `client.Consumption.ListElectricityAsync` with `PeriodFrom`, `PeriodTo`, and no `GroupBy.Day` |
 | Unit rates and standing charges | `client.TariffRates.ListStandardUnitRatesAsync` and `ListStandingChargesAsync` |
 
-Do not call `AccountBilling`, meter-reading mutations, devices, telemetry, Octoplus, or product switch. Do not render address or other contact fields, even though `AccountProperty` includes them. Gas meter points and export meter points (`IsExport == true`) are ignored.
+Do not call `AccountBilling`, meter-reading mutations, devices, telemetry, Octoplus, or product switch. Gas meter points and export meter points (`IsExport == true`) are ignored.
 
-Account choice matches the meter rule in FR-015: one linked account is used; more than one is listed and the customer chooses; none stops the run with an explanation.
+Viewer discovery may list account numbers the key no longer reaches. Those `Accounts.GetAsync` calls (403/404) are skipped so the picker only shows loadable accounts. If every listed number fails, the run stops with `NoAccounts` and guidance to check API key access.
+
+Account and meter choice matches FR-015 on the page: one loadable account or one import meter is auto-selected; more than one uses `BbSelect` in the request form with optional property hints from `SupplyLabels` in the class library. None loadable stops with an explanation. `ChooseAccount` / `ChooseMeter` report outcomes are reserved but not emitted by the application service.
 
 **Rationale:** FR-020 names meters, the agreement, half-hourly import consumption, and published rates, and forbids bills, payments, and contact details. Viewer discovery avoids asking the customer for an `A-` number they may not have to hand. REST account detail is how the SDK exposes meter points and `TariffAgreement` values. Rate history is public and does not need the key, but the same registered client is used.
 
@@ -129,9 +131,10 @@ The user explicitly asked for Aspire and BlazorBlueprint. Constitution I require
 
 | Package | Observed stable version |
 | --- | --- |
-| `OctopusEnergy.Client` | 1.2.0 |
+| `OctopusEnergy.Client` | 1.2.1 (pinned) |
 | `BlazorBlueprint.Components` | 4.2.0 |
 | `Aspire.AppHost.Sdk` | 17.0.1 |
 | `Aspire.Hosting.AppHost` | 17.0.1 |
+| `Aspire.Hosting.Dotnet` | 17.0.1 |
 
 Keep Aspire SDK and `Aspire.Hosting.*` packages on the same release family. Do not install the obsolete Aspire workload.

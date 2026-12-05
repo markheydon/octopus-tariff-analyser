@@ -23,13 +23,16 @@ Validation before any Octopus read of consumption or rates:
 
 | Field | Rules |
 | --- | --- |
-| Account numbers | The list from viewer discovery. No other viewer fields are read. |
+| Account number | One `A-…` number from viewer discovery. |
+| Display label | Account number plus an optional property summary (address line 1, town, postcode joined for readability). Used only in the request form picker. |
 
-Transitions:
+Viewer discovery uses `GetViewerAsync` for account numbers only. For each number, `Accounts.GetAsync` loads meters and optional property summaries for labels. Account numbers the viewer lists but the key cannot load (403/404) are omitted from the picker. If none remain loadable → `NoAccounts` with an explanation that access may have lapsed.
 
-- Zero accounts → refusal `NoAccounts`. No meter call.
-- One account → that account is selected.
-- More than one → refusal-style prompt `ChooseAccount` until the customer picks one. No automatic pick.
+Transitions (handled on the page before `RunReportAsync`, not as calculator outcomes):
+
+- Zero loadable accounts → refusal `NoAccounts`. No meter call.
+- One loadable account → selected automatically on page load.
+- More than one → `BbSelect` in `ReportRequestForm` until the customer picks one. No automatic pick. Changing account clears the meter choice and reloads meters.
 
 ## Import meter
 
@@ -40,14 +43,15 @@ Derived from `Accounts.GetAsync`. Gas points are not mapped. A meter point is li
 | MPAN | From the meter point. |
 | Serial number | From a nested meter. One serial per listed row. |
 | Agreements | Tariff code string, parsed `TariffCode` when `TryParse` succeeds, valid-from, valid-to. |
+| Property summary | Optional. Address line 1, town, and postcode for the parent property, formatted for picker labels only. Not shown on the priced report. |
 
-Transitions (FR-015):
+Transitions (FR-015, on the page before pricing):
 
 - Zero import meters → refusal `NoImportMeter`.
-- One import meter and the customer has not chosen → that meter is used.
-- More than one and none chosen → `ChooseMeter`. No automatic pick.
+- One import meter → selected automatically when meters load.
+- More than one and none chosen → meter `BbSelect` in the request form; submit disabled until resolved.
 
-Address lines and other contact fields on the account payload are not copied into this type and are not rendered.
+Bills, payments, and other contact channels on the account payload are not read or rendered.
 
 ## Agreement window
 
@@ -113,8 +117,7 @@ The object the page binds to. One outcome per run.
 ### Outcomes
 
 ```text
-ChooseAccount → (after choice) load meters
-ChooseMeter → (after choice) accept dates
+ChooseAccount / ChooseMeter → reserved in `ReportOutcome` for copy hooks; live flow uses the request form instead
 RejectedRange → stop
 MultipleAgreements → stop
 NotAgile → stop
@@ -165,8 +168,8 @@ Not a second cost model. Built only from a `Complete` or `Incomplete` report.
 
 | Series | Source | Shown when |
 | --- | --- | --- |
-| Daily energy bars | For each local date, sum of unrounded priced slot charges, in pounds. Dates with no priced slot are a zero bar only if some other date in the range priced; the caption states bars are unrounded and the headline energy cost is the once-rounded period figure. | At least one priced slot |
-| Day rate line | For the selected local date, inc-VAT unit rate at each priced slot, step line. Unmatched slots are gaps in the line, not zero prices. | At least one priced slot, and the customer is looking at a date in the range |
+| Daily energy bars | For each local date, sum of unrounded priced slot charges, in pounds. Dates with no priced slot show a zero bar when other dates priced; the caption states bars are unrounded and the headline energy cost is the once-rounded period figure. | At least one priced slot whose unrounded energy charges sum to more than zero pounds for the period (all-zero consumption still prices but omits charts) |
+| Day rate line | For the selected local date, inc-VAT unit rate at each priced slot, step line. Unmatched slots are gaps in the line, not zero prices. | Same condition as daily energy bars |
 
 The selected day defaults to the start date. Changing it does not re-price the period and does not rank slots.
 

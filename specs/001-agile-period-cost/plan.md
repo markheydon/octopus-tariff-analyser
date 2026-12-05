@@ -14,7 +14,7 @@ Technical approach: a pure calculator in the existing class library, called by o
 
 **Language/Version**: C# / .NET 10 (`net10.0`, SDK pinned in `global.json`)
 
-**Primary Dependencies**: `OctopusEnergy.Client` 1.2.0 (viewer, account, consumption, tariff rates); Aspire AppHost SDK 17.0.x (`AddDotnetProject`, secret `AddParameter`); `BlazorBlueprint.Components` 4.2.0. Versions observed 4 December 2026; re-check latest stable before pinning. See [research.md](research.md).
+**Primary Dependencies**: `OctopusEnergy.Client` 1.2.1 (viewer, account, consumption, tariff rates); Aspire AppHost SDK 17.0.1 (`AddDotnetProject`, secret `AddParameter`); `BlazorBlueprint.Components` 4.2.0. Pinned in `Directory.Packages.props` as implemented. See [research.md](research.md).
 
 **Storage**: None. No database or other persistence.
 
@@ -64,10 +64,10 @@ specs/001-agile-period-cost/
 
 ```text
 src/
-├── Octopus.TariffAnalyser/                      # existing library: request, match, money, report
+├── Octopus.TariffAnalyser/                      # library: request, match, money, report, SupplyLabels, chart series
 ├── Octopus.TariffAnalyser.Web/                  # Blazor Server UI and Octopus application service
 ├── Octopus.TariffAnalyser.ServiceDefaults/      # AddServiceDefaults for the web host
-└── Octopus.TariffAnalyser.AppHost/              # Aspire: parameter + web project
+└── Octopus.TariffAnalyser.AppHost/              # Aspire: AppHost.cs, parameter + web project
 
 tests/
 └── Octopus.TariffAnalyser.Tests/                # calculator and matching tests, no live API
@@ -80,6 +80,7 @@ tests/
 ```text
 AgilePeriodPage
 ├── ReportRequestForm
+├── ReportRunProgress
 ├── RefusalAlert
 ├── CostSummary
 │   └── SummaryFigure
@@ -91,7 +92,8 @@ AgilePeriodPage
 | Component | Render mode | State | Purpose |
 | --- | --- | --- | --- |
 | `AgilePeriodPage` | Interactive Server | Choices, report, selected day, loading | One page, calls the application service |
-| `ReportRequestForm` | Inherits | Draft until submit | Account, meter, whole-date range |
+| `ReportRequestForm` | Inherits | Draft until submit | Account, meter, whole-date range (presets capped at today) |
+| `ReportRunProgress` | Inherits | None | Spinner and copy while meters load or a report runs |
 | `RefusalAlert` | Inherits | None | Blocking copy |
 | `CostSummary` | Inherits | None | Headline historical figures |
 | `SummaryFigure` | Inherits | None | One labelled amount |

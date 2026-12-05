@@ -45,8 +45,8 @@ Use a period you can recompute by hand or from a fixture. Expected figures follo
 | 5 | Every half-hour unmatched, rates fully published. | No period total and no standing-charge-only total. Gaps listed. |
 | 6 | End date includes a local day that does not yet have a unit rate for every half-hour. | No cost and no gap list. Message names the latest fully published end date, or says the start date is not fully published. |
 | 7 | Requested dates cross two agreements, or the only agreement is not Agile. | No total. Agreements and dates, or the not-Agile explanation. |
-| 8 | API key that can see two accounts, or an account with two import meters. | A choice list. No automatic selection and no total until one is chosen. |
-| 9 | Network response is 401 or 404. | Plain explanation. The key is not on screen. |
+| 8 | API key that can see two loadable accounts, or an account with two import meters. | A choice list with optional property hints. No automatic selection and no total until one is chosen. A single account or single meter is selected automatically. Changing account reloads the meter list. |
+| 9 | Network response is 401, 403, 404, or unreachable API. | Plain explanation via `ApiFailure`. The key is not on screen. |
 
 Chart checks on scenario 1:
 

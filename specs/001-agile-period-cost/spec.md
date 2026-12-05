@@ -4,7 +4,7 @@
 
 **Created**: 2026-12-04
 
-**Status**: Draft
+**Status**: Implemented (aligned with codebase as of 2026-12-05)
 
 **Input**: User description: "Parent roadmap: specs/v1-retrospective-agile-analysis/roadmap.md -> Entry R1. Report what one import meter cost on one Agile tariff for one whole period. In scope: half-hourly consumption, matched unit rates, standing charge, period total, effective average unit rate; unmatched intervals reported, not silently filled. Deferred: alternative tariffs, monthly or peak splits, price-pattern rankings, export, gas, bill reconciliation."
 
@@ -18,6 +18,7 @@
 - Q: How many decimal places, and which energy figure, should the effective average unit rate use? → A: Pence per kWh, to 2 decimal places, half-to-even. Divide the displayed energy cost (the once-rounded penny amount) by priced consumption.
 - Q: If the requested dates include a day whose Agile rates are not all published yet, what should the report do? → A: Calculate nothing. Tell the customer the latest end date whose rates are fully published, and ask them to request a range that ends on or before that date.
 - Q: Which of the customer's own Octopus account details does this slice read in order to produce the Agile period cost? → A: Read import meters, the electricity agreement on the chosen meter (which product, and the dates it covers), and half-hourly import consumption. Use the published unit rates and standing charges for that agreement. Do not read bills, payments, or contact details.
+- Q: May the account and import meter pickers show a property address hint when several choices exist? → A: Yes, for disambiguation in the request form only. Read address line 1, town, and postcode from each account property row when building picker labels. Those fields MUST NOT appear on the priced historical Agile report. Bills, payments, and other contact channels are still not read.
 
 ## User Scenarios & Testing *(mandatory)*
 
@@ -35,7 +36,7 @@ An import electricity customer chooses one smart meter and one continuous period
 2. **Given** the same complete period, **When** the customer reads the report, **Then** energy cost, standing charge, and period total are shown separately, and the period total equals energy cost plus standing charge.
 3. **Given** a half-hour with a negative published unit rate and non-zero consumption, **When** the period is priced, **Then** that half-hour reduces the energy cost and remains visible as a historical Agile rate, not as an error.
 4. **Given** a period that includes a spring or autumn clock change in Europe/London, **When** the period is priced, **Then** the report uses the half-hours that actually occurred (fewer or more than 48 in that local day) and does not invent or drop a slot to force a 48-slot day.
-5. **Given** account access that can also see bills, payments, and contact details, **When** the customer asks for an Agile period cost, **Then** the report uses import meters, the agreement on the chosen meter, half-hourly import consumption, and the published unit rates and standing charges for that agreement, and bills, payments, and contact details are neither read nor shown.
+5. **Given** account access that can also see bills, payments, and broader contact details, **When** the customer asks for an Agile period cost, **Then** the priced report uses import meters, the agreement on the chosen meter, half-hourly import consumption, and the published unit rates and standing charges for that agreement. Bills and payments are neither read nor shown. Address line 1, town, and postcode may appear only as optional hints beside account numbers or meters in the request form when more than one choice exists.
 
 ---
 
@@ -70,8 +71,8 @@ The customer asks for a period that is not a single Agile import agreement on th
 
 1. **Given** the chosen meter has two successive electricity agreements inside the requested dates, **When** the customer asks for one Agile period cost, **Then** no blended total is shown, and the report names each agreement and the dates it covers so the customer can request a period inside one agreement.
 2. **Given** the only agreement in the period is an import electricity tariff that is not Agile, **When** the customer asks for an Agile period cost, **Then** no Agile cost is calculated, and the report states that this slice only prices an Agile agreement the customer was actually on.
-3. **Given** the account has more than one import electricity meter and the customer has not chosen one, **When** they ask for a period cost, **Then** the meters are listed and no meter is selected automatically.
-4. **Given** the account has exactly one import electricity meter, **When** the customer asks for a period cost without naming a meter, **Then** that meter is used.
+3. **Given** the account has more than one import electricity meter and the customer has not chosen one, **When** they open the report page, **Then** the meters are listed in the request form (MPAN, serial, and optional property hint) and no meter is selected automatically; the run button stays disabled until they choose one.
+4. **Given** the account has exactly one import electricity meter, **When** the customer opens the report page, **Then** that meter is used without an extra picker step.
 
 ---
 
@@ -86,7 +87,7 @@ The customer asks for a period that is not a single Agile import agreement on th
 - Negative energy cost (prices low enough that energy was a credit) is allowed. The period total is energy cost plus standing charge and may be lower than the standing charge alone.
 - The customer can tell that this report is a historical Agile cost and is not an Octopus bill, a bill reconciliation, or a comparison with another tariff.
 - Export, gas, flat-rate comparison, monthly or peak splits, and rankings of cheap or expensive slots do not appear in the result.
-- Bills, payments, and contact details are not read from the account and do not appear in the report.
+- Bills and payments are not read from the account and do not appear in the report. Address line 1, town, and postcode are read only to label account and meter choices in the request form; they do not appear on the priced Agile report.
 
 ## Requirements *(mandatory)*
 
@@ -106,16 +107,16 @@ The customer asks for a period that is not a single Agile import agreement on th
 - **FR-012**: The expected half-hours MUST be every Europe/London half-hour from the start of the first requested date through the end of the last requested date, including short and long days at clock changes. The report MUST NOT assume every local day has 48 half-hours. The period is complete only when every expected half-hour is priced.
 - **FR-013**: If more than one electricity agreement overlaps the requested range on the chosen meter, the product MUST NOT blend them into one total. It MUST name each agreement and the dates it covers within the range, and it MUST stop without an Agile period cost.
 - **FR-014**: If the single agreement in range is not an Octopus Agile import electricity tariff, the product MUST stop without calculating an Agile cost and MUST say that this slice only prices Agile on the agreement the customer was on.
-- **FR-015**: If the account has more than one import electricity meter, the customer MUST choose one before a cost is calculated. If the account has exactly one, that meter MUST be used when the customer does not name one.
+- **FR-015**: If the account has more than one import electricity meter, the customer MUST choose one in the request form before a cost is calculated. If the account has exactly one, that meter MUST be selected automatically when the page loads. If the API key is linked to more than one account, the customer MUST choose an account in the request form before meters load; a single linked account MUST be selected automatically on load.
 - **FR-016**: The requested range MUST be whole Europe/London calendar dates. A range that starts or ends mid-day MUST be rejected with an explanation, not prorated.
 - **FR-017**: The product MUST NOT, in this slice, compare another tariff, split results by month or by the 16:00-19:00 peak window, rank cheap or expensive intervals, analyse export or gas, or reconcile the result to a bill.
 - **FR-018**: Account access, meter identifiers, and consumption MUST stay with the customer for the run. The product MUST NOT require those details or readings to be saved in shared project materials for the report to be produced.
 - **FR-019**: If any Europe/London calendar day in the requested range does not yet have a published Agile unit rate for every expected half-hour of that day, the product MUST calculate no cost for the range. It MUST name the latest end date whose rates are fully published and MUST ask the customer to request a range that ends on or before that date. Those unpublished half-hours MUST NOT be listed as unmatched gaps and MUST NOT produce an incomplete period total.
-- **FR-020**: Using the customer's account access for that run, the product MUST read import electricity meters, the electricity agreement on the chosen meter (which product, and the dates it covers), and half-hourly import consumption. Unit rates and standing charges MUST be the published unit rates and standing charges for that agreement. The product MUST NOT read bills, payments, or contact details.
+- **FR-020**: Using the customer's account access for that run, the product MUST read import electricity meters, the electricity agreement on the chosen meter (which product, and the dates it covers), and half-hourly import consumption. Unit rates and standing charges MUST be the published unit rates and standing charges for that agreement. The product MUST NOT read bills or payments. It MAY read address line 1, town, and postcode from account properties solely to label account and meter pickers in the request form; those fields MUST NOT appear on the priced historical Agile report.
 
 ### Key Entities *(include if feature involves data)*
 
-- **Analysis request**: One import meter, an inclusive Europe/London start date and end date, and the customer's own account access for that run. That access is used to read import electricity meters, the agreement on the chosen meter, and half-hourly import consumption. It is not used to read bills, payments, or contact details.
+- **Analysis request**: One import meter, an inclusive Europe/London start date and end date, and the customer's own account access for that run. That access is used to read import electricity meters, the agreement on the chosen meter, and half-hourly import consumption. It is not used to read bills or payments. Address fields may be used only for request-form picker labels when disambiguating accounts or meters.
 - **Supply agreement**: The import electricity agreement on that meter, including whether it is Agile, the product, the dates it covers, and the published daily standing charge that applied on each date.
 - **Half-hour interval**: A local half-hour with optional consumption (kWh) and optional published unit rate, classified as priced or unmatched.
 - **Period cost report**: Historical Agile result containing coverage (complete or incomplete), priced and unpriced consumption, energy cost, standing charge, period total, effective average unit rate, VAT basis, and any unmatched intervals or blocking explanation.
@@ -135,7 +136,7 @@ The customer asks for a period that is not a single Agile import agreement on th
 
 - The customer is an Octopus import electricity customer (or a contributor using an authorised account) who wants a retrospective Agile cost, not a quote or a forecast.
 - "One whole period" means an inclusive range of Europe/London calendar dates. Standing charge is counted once per calendar day, not by the hour. Hourly proration is out of scope.
-- Account access for the run supplies import electricity meters, the electricity agreement on the chosen meter (which product, and the dates it covers), and half-hourly import consumption. Unit rates and standing charges are the published unit rates and standing charges for that agreement. Bills, payments, and contact details are not read. If a requested day is not yet fully published, the request is refused under FR-019 rather than priced. This slice does not search the public catalogue for alternative products.
+- Account access for the run supplies import electricity meters, the electricity agreement on the chosen meter (which product, and the dates it covers), and half-hourly import consumption. Unit rates and standing charges are the published unit rates and standing charges for that agreement. Bills and payments are not read. Address line 1, town, and postcode may be read for picker labels only. If a requested day is not yet fully published, the request is refused under FR-019 rather than priced. This slice does not search the public catalogue for alternative products.
 - Unit rates and standing charges are the including-VAT amounts a customer would recognise from published Agile prices. Currency is pounds sterling.
 - Effective average unit rate is an energy-only figure in pence per kWh to 2 decimal places (standing charge excluded) so it can be compared later with a flat unit rate. That comparison is a later slice.
 - A partial report is allowed only when at least one half-hour prices successfully and the incompleteness is explicit. Energy cost then covers matched half-hours only. Standing charge remains the full daily sum for the range. No readings at all is a failure, not a zero-energy bill and not a standing-charge-only total.
