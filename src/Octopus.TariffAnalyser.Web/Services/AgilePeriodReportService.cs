@@ -33,7 +33,34 @@ public sealed class AgilePeriodReportService(IOctopusEnergyClient client)
                 };
             }
 
-            return new AccountDiscovery { AccountNumbers = numbers };
+            var accounts = new List<AccountChoice>();
+            foreach (var number in numbers)
+            {
+                try
+                {
+                    var account = await client.Accounts.GetAsync(number, cancellationToken).ConfigureAwait(false);
+                    var summary = FirstImportPropertySummary(account);
+                    accounts.Add(new AccountChoice(
+                        number,
+                        SupplyLabels.FormatAccountChoice(number, summary)));
+                }
+                catch (Exception ex) when (IsInaccessibleAccount(ex))
+                {
+                    // Viewer can list legacy accounts the key no longer reaches; omit them from the picker.
+                }
+            }
+
+            if (accounts.Count == 0)
+            {
+                return new AccountDiscovery
+                {
+                    BlockingReport = Refusal(
+                        ReportOutcome.NoAccounts,
+                        "No accounts on this API key could be loaded. Check that the key still has access to your properties.").Report,
+                };
+            }
+
+            return new AccountDiscovery { Accounts = accounts };
         }
         catch (Exception ex) when (IsApiFailure(ex))
         {
@@ -167,6 +194,11 @@ public sealed class AgilePeriodReportService(IOctopusEnergyClient client)
         var result = new List<ImportMeter>();
         foreach (var property in account.Properties)
         {
+            var propertySummary = SupplyLabels.FormatPropertySummary(
+                property.AddressLine1,
+                property.Town,
+                property.Postcode);
+
             foreach (var point in property.ElectricityMeterPoints)
             {
                 if (point.IsExport == true)
@@ -180,7 +212,7 @@ public sealed class AgilePeriodReportService(IOctopusEnergyClient client)
                         .Select(MapAgreement)
                         .ToList();
 
-                    result.Add(new ImportMeter(point.Mpan, nested.SerialNumber, agreements));
+                    result.Add(new ImportMeter(point.Mpan, nested.SerialNumber, agreements, propertySummary));
                 }
             }
         }
@@ -239,6 +271,32 @@ public sealed class AgilePeriodReportService(IOctopusEnergyClient client)
             or OctopusEnergyApiException
             or OctopusEnergyKrakenException
             or HttpRequestException;
+
+    private static bool IsInaccessibleAccount(Exception ex) =>
+        ex switch
+        {
+            OctopusEnergyApiException api => api.StatusCode is HttpStatusCode.Forbidden or HttpStatusCode.NotFound,
+            OctopusEnergyHttpException http => http.StatusCode is HttpStatusCode.Forbidden or HttpStatusCode.NotFound,
+            _ => false,
+        };
+
+    private static string? FirstImportPropertySummary(Account account)
+    {
+        foreach (var property in account.Properties)
+        {
+            if (!property.ElectricityMeterPoints.Any(p => p.IsExport != true))
+            {
+                continue;
+            }
+
+            return SupplyLabels.FormatPropertySummary(
+                property.AddressLine1,
+                property.Town,
+                property.Postcode);
+        }
+
+        return null;
+    }
 
     private static string SafeApiMessage(string? raw)
     {

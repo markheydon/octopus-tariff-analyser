@@ -1,10 +1,23 @@
+using System.Globalization;
 using BlazorBlueprint.Components;
+using Microsoft.AspNetCore.Localization;
 using Octopus.TariffAnalyser.Web.Components;
 using Octopus.TariffAnalyser.Web.Services;
 using OctopusEnergy.Client;
 using OctopusEnergy.Client.DependencyInjection;
 
 var builder = WebApplication.CreateBuilder(args);
+
+var ukCulture = new CultureInfo("en-GB");
+CultureInfo.DefaultThreadCurrentCulture = ukCulture;
+CultureInfo.DefaultThreadCurrentUICulture = ukCulture;
+builder.Services.Configure<RequestLocalizationOptions>(options =>
+{
+    var cultures = new[] { ukCulture };
+    options.DefaultRequestCulture = new RequestCulture(ukCulture);
+    options.SupportedCultures = cultures;
+    options.SupportedUICultures = cultures;
+});
 
 builder.AddServiceDefaults();
 
@@ -39,6 +52,7 @@ if (!app.Environment.IsDevelopment())
 }
 
 app.UseHttpsRedirection();
+app.UseRequestLocalization();
 app.UseAntiforgery();
 
 app.MapStaticAssets();

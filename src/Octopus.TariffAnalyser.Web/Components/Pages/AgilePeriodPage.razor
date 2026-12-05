@@ -2,7 +2,7 @@
 @rendermode InteractiveServer
 @inject AgilePeriodReportService ReportService
 
-@if (_loading)
+@if (_initializing)
 {
     <BbCard Class="p-6">
         <BbSkeleton Class="h-6 w-64 mb-4" />
@@ -12,19 +12,30 @@
 else
 {
     <ReportRequestForm
-        AccountNumbers="_accountNumbers"
-        ImportMeters="_importMeters"
-        SelectedAccountNumber="_selectedAccount"
+        AccountChoices="@_accountChoices"
+        ImportMeters="@_importMeters"
+        SelectedAccountNumber="@_selectedAccount"
         SelectedAccountNumberChanged="OnAccountChangedAsync"
         @bind-SelectedMeter="_selectedMeter"
+        IsBusy="@(_runningReport || _loadingMeters)"
+        IsRunningReport="@_runningReport"
         OnSubmit="RunReportAsync" />
 
-    @if (_blockingReport is not null && !IsPriced(_blockingReport.Outcome))
+    @if (_loadingMeters)
     {
-        <RefusalAlert Report="_blockingReport" />
+        <ReportRunProgress
+            Title="Loading meters"
+            Detail="Fetching import meters for the selected account." />
     }
-
-    @if (_runResult is not null)
+    else if (_runningReport)
+    {
+        <ReportRunProgress />
+    }
+    else if (_blockingReport is not null && !IsPriced(_blockingReport.Outcome))
+    {
+        <RefusalAlert Report="@_blockingReport" />
+    }
+    else if (_runResult is not null)
     {
         var report = _runResult.Report;
         if (IsPriced(report.Outcome))
@@ -34,37 +45,39 @@ else
                     Historical Agile cost, including VAT. This is not an Octopus bill.
                 </BbAlertDescription>
             </BbAlert>
-            <CostSummary Report="report" />
+            <CostSummary Report="@report" />
             @if (_runResult.DailyBars.Any(b => b.UnroundedEnergyCostPounds > 0))
             {
-                <DailyEnergyChart Bars="_runResult.DailyBars" />
+                <DailyEnergyChart Bars="@_runResult.DailyBars" />
                 <DayRateChart
-                    RangeStart="_rangeStart"
-                    RangeEnd="_rangeEnd"
-                    SelectedDay="_selectedChartDay"
+                    RangeStart="@_rangeStart"
+                    RangeEnd="@_rangeEnd"
+                    SelectedDay="@_selectedChartDay"
                     SelectedDayChanged="OnChartDayChanged"
-                    Series="_dayRateSeries" />
+                    Series="@_dayRateSeries" />
             }
             @if (report.UnmatchedSlots.Count > 0)
             {
-                <UnmatchedIntervalTable Slots="report.UnmatchedSlots" />
+                <UnmatchedIntervalTable Slots="@report.UnmatchedSlots" />
             }
         }
         else if (report.Outcome == ReportOutcome.NoPricedHalfHour)
         {
-            <RefusalAlert Report="report" />
-            <UnmatchedIntervalTable Slots="report.UnmatchedSlots" />
+            <RefusalAlert Report="@report" />
+            <UnmatchedIntervalTable Slots="@report.UnmatchedSlots" />
         }
         else
         {
-            <RefusalAlert Report="report" />
+            <RefusalAlert Report="@report" />
         }
     }
 }
 
 @code {
-    private bool _loading = true;
-    private IReadOnlyList<string> _accountNumbers = [];
+    private bool _initializing = true;
+    private bool _loadingMeters;
+    private bool _runningReport;
+    private IReadOnlyList<AccountChoice> _accountChoices = [];
     private IReadOnlyList<ImportMeter> _importMeters = [];
     private string? _selectedAccount;
     private ImportMeter? _selectedMeter;
@@ -81,18 +94,18 @@ else
         if (accounts.BlockingReport is not null)
         {
             _blockingReport = accounts.BlockingReport;
-            _loading = false;
+            _initializing = false;
             return;
         }
 
-        _accountNumbers = accounts.AccountNumbers;
-        _selectedAccount = _accountNumbers.Count == 1 ? _accountNumbers[0] : null;
+        _accountChoices = accounts.Accounts;
+        _selectedAccount = _accountChoices.Count == 1 ? _accountChoices[0].AccountNumber : null;
         if (_selectedAccount is not null)
         {
             await LoadMetersAsync(_selectedAccount);
         }
 
-        _loading = false;
+        _initializing = false;
     }
 
     private async Task OnAccountChangedAsync(string? accountNumber)
@@ -108,10 +121,18 @@ else
             return;
         }
 
-        _loading = true;
-        StateHasChanged();
-        await LoadMetersAsync(accountNumber);
-        _loading = false;
+        _loadingMeters = true;
+        await InvokeAsync(StateHasChanged);
+        await Task.Yield();
+
+        try
+        {
+            await LoadMetersAsync(accountNumber);
+        }
+        finally
+        {
+            _loadingMeters = false;
+        }
     }
 
     private async Task LoadMetersAsync(string accountNumber)
@@ -131,17 +152,24 @@ else
 
     private async Task RunReportAsync(AnalysisRequest request)
     {
-        _loading = true;
+        _runningReport = true;
         _runResult = null;
-        StateHasChanged();
+        _blockingReport = null;
+        await InvokeAsync(StateHasChanged);
+        await Task.Yield();
 
-        _runResult = await ReportService.RunReportAsync(request);
-        _rangeStart = request.StartDate;
-        _rangeEnd = request.EndDate;
-        _selectedChartDay = request.StartDate;
-        UpdateDayRateSeries();
-
-        _loading = false;
+        try
+        {
+            _runResult = await ReportService.RunReportAsync(request);
+            _rangeStart = request.StartDate;
+            _rangeEnd = request.EndDate;
+            _selectedChartDay = request.StartDate;
+            UpdateDayRateSeries();
+        }
+        finally
+        {
+            _runningReport = false;
+        }
     }
 
     private Task OnChartDayChanged(DateOnly day)

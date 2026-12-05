@@ -8,7 +8,8 @@ namespace Octopus.TariffAnalyser.Models;
 public sealed record ImportMeter(
     string Mpan,
     string SerialNumber,
-    IReadOnlyList<MeterAgreement> Agreements);
+    IReadOnlyList<MeterAgreement> Agreements,
+    string? PropertySummary = null);
 
 /// <summary>
 /// Tariff agreement validity on a meter.

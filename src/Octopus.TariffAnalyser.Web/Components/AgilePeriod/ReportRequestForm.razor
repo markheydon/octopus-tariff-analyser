@@ -1,31 +1,58 @@
-<BbCard Class="p-6 report-grid">
-    @if (AccountOptions.Count > 1)
-    {
-        <div>
-            <label class="text-sm font-medium">Account</label>
-            <BbSelect TValue="string" Value="SelectedAccountValue" ValueChanged="OnAccountValueChangedAsync" Options="@AccountOptions" Placeholder="Choose account" />
-        </div>
-    }
+<BbCard Class="p-6 report-form-card">
+    <div class="report-form-fields">
+        @if (AccountChoices.Count > 1)
+        {
+            <div class="report-form-field">
+                <label class="report-form-label">Account</label>
+                <BbSelect
+                    TValue="string"
+                    Disabled="@IsBusy"
+                    Value="@SelectedAccountValue"
+                    ValueChanged="OnAccountValueChangedAsync"
+                    Options="@AccountOptions"
+                    Placeholder="Choose account"
+                    Class="w-full" />
+            </div>
+        }
 
-    @if (MeterOptions.Count > 1)
-    {
-        <div>
-            <label class="text-sm font-medium">Import meter</label>
-            <BbSelect TValue="string" @bind-Value="SelectedMeterValue" Options="@MeterOptions" Placeholder="Choose meter" />
-        </div>
-    }
+        @if (ImportMeters.Count > 1)
+        {
+            <div class="report-form-field">
+                <label class="report-form-label">Import meter</label>
+                <BbSelect
+                    TValue="string"
+                    Disabled="@IsBusy"
+                    @bind-Value="SelectedMeterValue"
+                    Options="@MeterOptions"
+                    Placeholder="Choose meter"
+                    Class="w-full" />
+            </div>
+        }
 
-    <div>
-        <label class="text-sm font-medium">Date range</label>
-        <BbDateRangePicker @bind-Value="DateRange" ShowPresets="true" MaxDate="DateTime.Today" />
+        <div class="report-form-field">
+            <label class="report-form-label">Date range</label>
+            <BbDateRangePicker @bind-Value="DateRange" Disabled="@IsBusy" ShowPresets="true" MaxDate="DateTime.Today" Class="w-full" />
+        </div>
+
+        <div class="report-form-actions">
+            <BbButton Disabled="@(!CanSubmit || IsBusy)" OnClick="SubmitAsync">
+                @if (IsRunningReport)
+                {
+                    <BbSpinner Size="SpinnerSize.Small" Class="report-form-button-spinner" />
+                    <span>Running report…</span>
+                }
+                else
+                {
+                    <span>Run report</span>
+                }
+            </BbButton>
+        </div>
     </div>
-
-    <BbButton Disabled="@(!CanSubmit)" OnClick="SubmitAsync">Run report</BbButton>
 </BbCard>
 
 @code {
     [Parameter]
-    public IReadOnlyList<string> AccountNumbers { get; set; } = [];
+    public IReadOnlyList<AccountChoice> AccountChoices { get; set; } = [];
 
     [Parameter]
     public IReadOnlyList<ImportMeter> ImportMeters { get; set; } = [];
@@ -45,15 +72,23 @@
     [Parameter]
     public EventCallback<AnalysisRequest> OnSubmit { get; set; }
 
+    [Parameter]
+    public bool IsBusy { get; set; }
+
+    [Parameter]
+    public bool IsRunningReport { get; set; }
+
     private DateRange? DateRange { get; set; }
     private string SelectedAccountValue { get; set; } = string.Empty;
     private string SelectedMeterValue { get; set; } = string.Empty;
 
     private List<SelectOption<string>> AccountOptions =>
-        AccountNumbers.Select(a => new SelectOption<string>(a, a)).ToList();
+        AccountChoices.Select(a => new SelectOption<string>(a.AccountNumber, a.DisplayLabel)).ToList();
 
     private List<SelectOption<string>> MeterOptions =>
-        ImportMeters.Select(m => new SelectOption<string>(MeterKey(m), $"{m.Mpan} ({m.SerialNumber})")).ToList();
+        ImportMeters.Select(m => new SelectOption<string>(
+            MeterKey(m),
+            SupplyLabels.FormatMeterChoice(m.Mpan, m.SerialNumber, m.PropertySummary))).ToList();
 
     private bool CanSubmit =>
         !string.IsNullOrWhiteSpace(ResolvedAccount)
@@ -62,7 +97,7 @@
         && range.Start.Date <= range.End.Date;
 
     private string? ResolvedAccount =>
-        AccountNumbers.Count == 1 ? AccountNumbers[0] :
+        AccountChoices.Count == 1 ? AccountChoices[0].AccountNumber :
         string.IsNullOrWhiteSpace(SelectedAccountValue) ? null : SelectedAccountValue;
 
     private ImportMeter? ResolvedMeter
