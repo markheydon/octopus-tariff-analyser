@@ -1,6 +1,7 @@
 using Octopus.TariffAnalyser.Matching;
 using Octopus.TariffAnalyser.Models;
 using Octopus.TariffAnalyser.Money;
+using Octopus.TariffAnalyser.Time;
 
 namespace Octopus.TariffAnalyser.Presentation;
 
@@ -10,66 +11,97 @@ namespace Octopus.TariffAnalyser.Presentation;
 public static class ReportChartSeries
 {
     /// <summary>
-    /// Unrounded daily energy cost bars in pounds for priced slots only.
+    /// Builds the period unit-rate view when the report has a period total.
     /// </summary>
-    public static IReadOnlyList<DailyEnergyBarPoint> BuildDailyEnergyBars(
+    public static PeriodUnitRateViewModel? BuildPeriodUnitRateView(
         DateOnly startDate,
         DateOnly endDate,
-        IReadOnlyList<HalfHourSlot> pricedSlots)
+        IReadOnlyList<HalfHourSlot> allSlots,
+        decimal? periodTotalPounds)
     {
-        var byDate = pricedSlots
-            .GroupBy(s => DateOnly.FromDateTime(s.LocalStart.Date))
-            .ToDictionary(g => g.Key, g => g.Sum(slot =>
-                PeriodMoneyCalculator.PenceToPounds(
-                    PeriodMoneyCalculator.UnroundedSlotChargePence(
-                        slot.RoundedConsumptionKwh ?? 0m,
-                        slot.UnitRateIncVatPence ?? 0m))));
-
-        var points = new List<DailyEnergyBarPoint>();
-        for (var date = startDate; date <= endDate; date = date.AddDays(1))
+        if (periodTotalPounds is null || allSlots.Count == 0)
         {
-            byDate.TryGetValue(date, out var pounds);
-            points.Add(new DailyEnergyBarPoint(date, pounds));
+            return null;
         }
 
-        return points;
-    }
+        var slotsByStart = allSlots.ToDictionary(s => s.LocalStart);
+        var rows = new List<PeriodDayRateRowData>();
+        var hasLongDay = false;
 
-    /// <summary>
-    /// Step line points for one local day; null rate values are gaps (not zero).
-    /// </summary>
-    public static DayRateSeries BuildDayRateSeries(DateOnly day, IReadOnlyList<HalfHourSlot> allSlots)
-    {
-        var daySlots = allSlots
-            .Where(s => DateOnly.FromDateTime(s.LocalStart.Date) == day)
-            .OrderBy(s => s.LocalStart)
+        for (var date = startDate; date <= endDate; date = date.AddDays(1))
+        {
+            var dayStarts = ExpectedHalfHourSlots.EnumerateDay(date).ToList();
+            if (dayStarts.Count > 48)
+            {
+                hasLongDay = true;
+            }
+
+            var midnight = AnalysisPeriod.RangeStartInstant(date);
+            decimal unroundedPounds = 0m;
+            var points = new List<PeriodRatePoint>(dayStarts.Count);
+
+            foreach (var slotStart in dayStarts)
+            {
+                if (!slotsByStart.TryGetValue(slotStart, out var slot))
+                {
+                    continue;
+                }
+
+                var elapsedMinutes = (int)(slotStart - midnight).TotalMinutes;
+                decimal? rate = HalfHourSlotClassifier.IsPriced(slot.Classification)
+                    ? slot.UnitRateIncVatPence
+                    : null;
+                points.Add(new PeriodRatePoint(elapsedMinutes, rate));
+
+                if (HalfHourSlotClassifier.IsPriced(slot.Classification))
+                {
+                    unroundedPounds += PeriodMoneyCalculator.PenceToPounds(
+                        PeriodMoneyCalculator.UnroundedSlotChargePence(
+                            slot.RoundedConsumptionKwh ?? 0m,
+                            slot.UnitRateIncVatPence ?? 0m));
+                }
+            }
+
+            rows.Add(new PeriodDayRateRowData(date, unroundedPounds, points));
+        }
+
+        var pricedRates = allSlots
+            .Where(s => HalfHourSlotClassifier.IsPriced(s.Classification) && s.UnitRateIncVatPence is not null)
+            .Select(s => s.UnitRateIncVatPence!.Value)
             .ToList();
 
-        var points = daySlots
-            .Select(s => new DayRatePoint(
-                s.LocalStart,
-                HalfHourSlotClassifier.IsPriced(s.Classification) ? s.UnitRateIncVatPence : null))
-            .ToList();
+        var minRate = pricedRates.Count == 0 ? 0m : Math.Min(0m, pricedRates.Min());
+        var maxRate = pricedRates.Count == 0 ? 0m : Math.Max(0m, pricedRates.Max());
+        var maxEnergy = rows.Count == 0 ? 0m : rows.Max(r => Math.Abs(r.UnroundedEnergyCostPounds));
 
-        var pricedKwh = daySlots
-            .Where(s => HalfHourSlotClassifier.IsPriced(s.Classification))
-            .Sum(s => s.RoundedConsumptionKwh ?? 0m);
-
-        return new DayRateSeries(points, pricedKwh);
+        return new PeriodUnitRateViewModel(
+            rows,
+            maxEnergy,
+            minRate,
+            maxRate,
+            hasLongDay ? 1500 : 1440);
     }
 }
 
 /// <summary>
-/// One daily energy bar value.
+/// Shared scales and rows for the period unit-rate view.
 /// </summary>
-public sealed record DailyEnergyBarPoint(DateOnly Date, decimal UnroundedEnergyCostPounds);
+public sealed record PeriodUnitRateViewModel(
+    IReadOnlyList<PeriodDayRateRowData> Rows,
+    decimal SharedEnergyBarMaximumPounds,
+    decimal SharedRateMinimumPence,
+    decimal SharedRateMaximumPence,
+    int SharedRateAxisMaximumMinutes);
 
 /// <summary>
-/// Step line for one day with priced kWh caption data.
+/// One date row in the period unit-rate view.
 /// </summary>
-public sealed record DayRateSeries(IReadOnlyList<DayRatePoint> Points, decimal PricedKwhForDay);
+public sealed record PeriodDayRateRowData(
+    DateOnly Date,
+    decimal UnroundedEnergyCostPounds,
+    IReadOnlyList<PeriodRatePoint> RatePoints);
 
 /// <summary>
-/// One half-hour rate point; null means a break in the line.
+/// One half-hour rate point; elapsed minutes from local midnight, null rate is a gap.
 /// </summary>
-public sealed record DayRatePoint(DateTimeOffset LocalStart, decimal? UnitRateIncVatPence);
+public sealed record PeriodRatePoint(int ElapsedMinutesFromMidnight, decimal? UnitRateIncVatPence);

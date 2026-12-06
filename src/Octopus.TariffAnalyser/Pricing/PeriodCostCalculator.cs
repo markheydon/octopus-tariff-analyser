@@ -118,16 +118,16 @@ public static class PeriodCostCalculator
                 new PeriodCostReport
                 {
                     Outcome = ReportOutcome.NoPricedHalfHour,
-                    Message = "No half-hour in this range could be priced. Gaps are listed below.",
-                    UnmatchedSlots = ToUnmatchedDetails(unmatched),
+                    Message = "No half-hour in this range could be priced.",
+                    UnmatchedCount = unmatched.Count,
+                    UnpricedConsumptionKwh = SumUnpricedRoundedConsumptionKwh(unmatched),
+                    UnmatchedSlots = [],
                 },
                 slots);
         }
 
         var pricedConsumption = pricedSlots.Sum(s => s.RoundedConsumptionKwh ?? 0m);
-        var unpricedConsumption = unmatched
-            .Where(s => s.ConsumptionKwh is not null)
-            .Sum(s => s.ConsumptionKwh!.Value);
+        var unpricedConsumption = SumUnpricedRoundedConsumptionKwh(unmatched);
 
         var unroundedCharges = pricedSlots
             .Select(s => PeriodMoneyCalculator.UnroundedSlotChargePence(
@@ -161,12 +161,13 @@ public static class PeriodCostCalculator
                     request.EndDate),
                 PricedConsumptionKwh = pricedConsumption,
                 UnpricedConsumptionKwh = unpricedConsumption,
+                UnmatchedCount = unmatched.Count,
                 EnergyCostPounds = energyPounds,
                 StandingChargePounds = standingPounds,
                 StandingChargeDayCount = agreementDays.Count,
                 PeriodTotalPounds = periodTotal,
                 EffectiveAverageUnitRatePencePerKwh = effectiveRate,
-                UnmatchedSlots = isComplete ? [] : ToUnmatchedDetails(unmatched),
+                UnmatchedSlots = [],
             },
             slots);
     }
@@ -174,8 +175,9 @@ public static class PeriodCostCalculator
     private static PeriodCostCalculationResult Fail(PeriodCostReport report) =>
         new(report, []);
 
-    private static List<UnmatchedSlotDetail> ToUnmatchedDetails(IEnumerable<HalfHourSlot> slots) =>
-        slots
-            .Select(s => new UnmatchedSlotDetail(s.LocalStart, s.ConsumptionKwh))
-            .ToList();
+    private static decimal SumUnpricedRoundedConsumptionKwh(IEnumerable<HalfHourSlot> unmatched) =>
+        unmatched
+            .Where(s => s.RoundedConsumptionKwh is not null)
+            .Sum(s => s.RoundedConsumptionKwh!.Value);
+
 }

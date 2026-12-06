@@ -1,3 +1,4 @@
+using Octopus.TariffAnalyser.Money;
 using Octopus.TariffAnalyser.Models;
 using Octopus.TariffAnalyser.Pricing;
 using Octopus.TariffAnalyser.Tests.TestData;
@@ -27,14 +28,35 @@ public sealed class PeriodCostGapsAndRefusalTests
 
         Assert.Equal(ReportOutcome.Incomplete, report.Outcome);
         Assert.Equal(PeriodCoverage.Incomplete, report.Coverage);
-        Assert.Single(report.UnmatchedSlots);
-        Assert.Equal(gapSlot, report.UnmatchedSlots[0].LocalStart);
-        Assert.Equal(0.25m, report.UnmatchedSlots[0].ConsumptionKwh);
+        Assert.Equal(1, report.UnmatchedCount);
         Assert.True(report.PricedConsumptionKwh > 0m);
         Assert.Equal(0.25m, report.UnpricedConsumptionKwh);
         Assert.NotNull(report.EnergyCostPounds);
         Assert.NotNull(report.StandingChargePounds);
         Assert.NotNull(report.PeriodTotalPounds);
+    }
+
+    [Fact]
+    public void Calculate_UnmatchedConsumption_UsesHalfToEvenRoundedKwh()
+    {
+        var day = new DateOnly(2024, 6, 14);
+        const int gapIndex = 5;
+        const decimal rawKwh = 0.125m;
+        var request = SampleRequest(day, day);
+        var meter = AgilePeriodFixtures.SampleImportMeter();
+        var slots = AgilePeriodFixtures.ExpectedSlotsForDay(day);
+        var consumption = slots.Select(s => Interval(s, 0.25m)).ToList();
+        var gapSlot = slots[gapIndex];
+        consumption[gapIndex] = Interval(gapSlot, rawKwh);
+        var unitRates = OpenEndedFrom(day, 22m);
+        unitRates.Add(AgilePeriodFixtures.UnitRate(23m, gapSlot, gapSlot.AddMinutes(30)));
+        var standing = OpenEndedFrom(new DateOnly(2024, 1, 1), 44m);
+
+        var report = PeriodCostCalculator.Calculate(request, meter, consumption, unitRates, standing);
+
+        var expectedUnpriced = ConsumptionRounding.RoundKwh(rawKwh);
+        Assert.NotEqual(rawKwh, expectedUnpriced);
+        Assert.Equal(expectedUnpriced, report.UnpricedConsumptionKwh);
     }
 
     [Fact]
@@ -57,7 +79,7 @@ public sealed class PeriodCostGapsAndRefusalTests
         var report = PeriodCostCalculator.Calculate(request, meter, consumption, unitRates, standing);
 
         Assert.Equal(ReportOutcome.NoPricedHalfHour, report.Outcome);
-        Assert.Equal(slots.Count, report.UnmatchedSlots.Count);
+        Assert.Equal(slots.Count, report.UnmatchedCount);
         Assert.Null(report.PeriodTotalPounds);
         Assert.Null(report.EnergyCostPounds);
         Assert.Null(report.StandingChargePounds);
@@ -76,7 +98,7 @@ public sealed class PeriodCostGapsAndRefusalTests
         var report = PeriodCostCalculator.Calculate(request, meter, consumption, unitRates, standing);
 
         Assert.Equal(ReportOutcome.NoPricedHalfHour, report.Outcome);
-        Assert.Equal(48, report.UnmatchedSlots.Count);
+        Assert.Equal(48, report.UnmatchedCount);
         Assert.Null(report.PeriodTotalPounds);
         Assert.Null(report.StandingChargePounds);
         Assert.Equal(0m, report.PricedConsumptionKwh);

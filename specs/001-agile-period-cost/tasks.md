@@ -178,15 +178,15 @@ Single solution at repository root: `src/`, `tests/`, per plan.md.
 
 **Independent test**: Quickstart scenarios 1–5 period-view checks; library tests for `ReportChartSeries` (SC-009).
 
-- [ ] T068 [US1] Extend `ReportChartSeries` to build one `PeriodDayRateRow` per date with `data-model.md` `Presentation series.Date`, `Presentation series.Unrounded energy cost pounds`, and `Presentation series.Rate points` (elapsed minutes from local midnight, null rate as gap, omit slots that did not occur, shared energy and rate scale helpers, X maximum 1500 on long clock-change days) in `src/Octopus.TariffAnalyser/Presentation/ReportChartSeries.cs`
-- [ ] T069 [P] [US1] Unit tests: one row per date; bar pounds equal sum of unrounded priced charges; null rate on unmatched slot; no point when slot did not occur; negative rate preserved; empty series when report has no `Period cost report` period total in `tests/Octopus.TariffAnalyser.Tests/Presentation/ReportChartSeriesTests.cs`
-- [ ] T070 [US2] Add `data-model.md` `Period cost report.Unmatched count` to `PeriodCostReport` and populate it in `src/Octopus.TariffAnalyser/Pricing/PeriodCostCalculator.cs`; keep detailed slot lists on `AgilePeriodRunResult` only for series building, not for customer tables (FR-010)
-- [ ] T071 [P] [US1] Create `PeriodDayRateRow.razor` (date label, one-bar `BbBarChart`, small `BbLineChart` with `CurveType.Step`, `ShowDots="false"`, `EnableAnimations="false"`, shared scale parameters) per `contracts/ui-report.md` in `src/Octopus.TariffAnalyser.Web/Components/AgilePeriod/PeriodDayRateRow.razor`
-- [ ] T072 [US1] Create `PeriodUnitRateView.razor` (caption for unrounded daily bars versus once-rounded energy cost, one row per date, no day picker) in `src/Octopus.TariffAnalyser.Web/Components/AgilePeriod/PeriodUnitRateView.razor`
-- [ ] T073 [US1] Replace `DailyBars` / day-picker wiring in `AgilePeriodRunResult` and `AgilePeriodReportService.cs` with period unit-rate rows built from priced or incomplete runs only when `Period cost report` has a period total in `src/Octopus.TariffAnalyser.Web/Services/AgilePeriodRunResult.cs`
-- [ ] T074 [US1] Update `AgilePeriodPage.razor`: remove `_selectedChartDay` and day-picker state; show `PeriodUnitRateView` whenever `PeriodTotalPounds` is present (including all-zero energy); hide view on refusals and `NoPricedHalfHour` in `src/Octopus.TariffAnalyser.Web/Components/Pages/AgilePeriodPage.razor`
-- [ ] T075 [US2] Update `CostSummary.razor` to show `data-model.md` `Period cost report.Unmatched count` whenever any expected half-hour is unmatched and `data-model.md` `Period cost report.Unpriced consumption` including 0.00 kWh when unmatched slots have no reading (FR-010) in `src/Octopus.TariffAnalyser.Web/Components/AgilePeriod/CostSummary.razor`
-- [ ] T076 [P] [US2] Remove `DailyEnergyChart.razor`, `DayRateChart.razor`, and `UnmatchedIntervalTable.razor` from the page and delete the components when unused under `src/Octopus.TariffAnalyser.Web/Components/AgilePeriod/`
+- [X] T068 [US1] Extend `ReportChartSeries` to build one `PeriodDayRateRow` per date with `data-model.md` `Presentation series.Date`, `Presentation series.Unrounded energy cost pounds`, and `Presentation series.Rate points` (elapsed minutes from local midnight, null rate as gap, omit slots that did not occur, shared energy and rate scale helpers, X maximum 1500 on long clock-change days) in `src/Octopus.TariffAnalyser/Presentation/ReportChartSeries.cs`
+- [X] T069 [P] [US1] Unit tests: one row per date; bar pounds equal sum of unrounded priced charges; null rate on unmatched slot; no point when slot did not occur; negative rate preserved; empty series when report has no `Period cost report` period total in `tests/Octopus.TariffAnalyser.Tests/Presentation/ReportChartSeriesTests.cs`
+- [X] T070 [US2] Add `data-model.md` `Period cost report.Unmatched count` to `PeriodCostReport` and populate it in `src/Octopus.TariffAnalyser/Pricing/PeriodCostCalculator.cs`; keep detailed slot lists on `AgilePeriodRunResult` only for series building, not for customer tables (FR-010)
+- [X] T071 [P] [US1] Create `PeriodDayRateRow.razor` (date label, one-bar `BbBarChart`, small `BbLineChart` with `CurveType.Step`, `ShowDots="false"`, `EnableAnimations="false"`, shared scale parameters) per `contracts/ui-report.md` in `src/Octopus.TariffAnalyser.Web/Components/AgilePeriod/PeriodDayRateRow.razor`
+- [X] T072 [US1] Create `PeriodUnitRateView.razor` (caption for unrounded daily bars versus once-rounded energy cost, one row per date, no day picker) in `src/Octopus.TariffAnalyser.Web/Components/AgilePeriod/PeriodUnitRateView.razor`
+- [X] T073 [US1] Replace `DailyBars` / day-picker wiring in `AgilePeriodRunResult` and `AgilePeriodReportService.cs` with period unit-rate rows built from priced or incomplete runs only when `Period cost report` has a period total in `src/Octopus.TariffAnalyser.Web/Services/AgilePeriodRunResult.cs`
+- [X] T074 [US1] Update `AgilePeriodPage.razor`: remove `_selectedChartDay` and day-picker state; show `PeriodUnitRateView` whenever `PeriodTotalPounds` is present (including all-zero energy); hide view on refusals and `NoPricedHalfHour` in `src/Octopus.TariffAnalyser.Web/Components/Pages/AgilePeriodPage.razor`
+- [X] T075 [US2] Update `CostSummary.razor` to show `data-model.md` `Period cost report.Unmatched count` whenever any expected half-hour is unmatched and `data-model.md` `Period cost report.Unpriced consumption` including 0.00 kWh when unmatched slots have no reading (FR-010) in `src/Octopus.TariffAnalyser.Web/Components/AgilePeriod/CostSummary.razor`
+- [X] T076 [P] [US2] Remove `DailyEnergyChart.razor`, `DayRateChart.razor`, and `UnmatchedIntervalTable.razor` from the page and delete the components when unused under `src/Octopus.TariffAnalyser.Web/Components/AgilePeriod/`
 
 **Checkpoint**: Quickstart scenarios 1–5 manual period-view checks pass; `dotnet test` includes T069.
 
@@ -198,12 +198,12 @@ Single solution at repository root: `src/`, `tests/`, per plan.md.
 
 **Independent test**: Quickstart scenarios 6, 8, 10, and 11 (SC-007, SC-008).
 
-- [ ] T077 [US3] Add request-form meter model fields per `data-model.md` `Meter on the request form` (`Fuel label`, `Selectable`, agreements for windowing) and map every meter point from `Accounts.GetAsync` (electricity, gas, export) in `src/Octopus.TariffAnalyser.Web/Services/AgilePeriodReportService.cs` and `src/Octopus.TariffAnalyser/Models/ImportMeter.cs` or a dedicated `RequestFormMeter` type in `src/Octopus.TariffAnalyser.Web/Services/`
-- [ ] T078 [US3] Mark account rows selectable only when the account has at least one meter that has ever had an Agile import agreement; show all loadable accounts per `data-model.md` `Account choice` transitions in `src/Octopus.TariffAnalyser.Web/Services/AgilePeriodReportService.cs`
-- [ ] T079 [US3] Update `AgilePeriodPage.razor` and `ReportRequestForm.razor`: auto-select only when exactly one selectable account or meter; disabled options for never-Agile rows; explain when none selectable and block submit (`FR-015`) in `src/Octopus.TariffAnalyser.Web/Components/Pages/AgilePeriodPage.razor`
-- [ ] T080 [US1] Implement agreement window and latest-fully-published-day helpers (rates-complete per `data-model.md` `Agreement day.Rates complete`, single-agreement bounds, cross-agreement rejection) for the date picker in `src/Octopus.TariffAnalyser.Web/Services/AgilePeriodDateWindow.cs` (or extend an existing service)
-- [ ] T081 [US1] Configure `ReportRequestForm.razor` `BbDateRangePicker` with `MinDate`, `MaxDate`, `DisabledDates`, custom `DateRangeQuickPick` presets per `research.md` section 5 and FR-021 (no built-in `Last7Days`; custom last 7 / 30 / this month / this year) in `src/Octopus.TariffAnalyser.Web/Components/AgilePeriod/ReportRequestForm.razor`
-- [ ] T082 [P] [US1] Unit tests for custom preset end dates and published-day trimming (yesterday versus latest fully published, agreement start shortening) in `tests/Octopus.TariffAnalyser.Tests/Services/AgilePeriodDateWindowTests.cs` (colocate `AgilePeriodDateWindow` with T080 under `Octopus.TariffAnalyser` if the helpers are pure library code)
+- [X] T077 [US3] Add request-form meter model fields per `data-model.md` `Meter on the request form` (`Fuel label`, `Selectable`, agreements for windowing) and map every meter point from `Accounts.GetAsync` (electricity, gas, export) in `src/Octopus.TariffAnalyser.Web/Services/AgilePeriodReportService.cs` and `src/Octopus.TariffAnalyser/Models/ImportMeter.cs` or a dedicated `RequestFormMeter` type in `src/Octopus.TariffAnalyser.Web/Services/`
+- [X] T078 [US3] Mark account rows selectable only when the account has at least one meter that has ever had an Agile import agreement; show all loadable accounts per `data-model.md` `Account choice` transitions in `src/Octopus.TariffAnalyser.Web/Services/AgilePeriodReportService.cs`
+- [X] T079 [US3] Update `AgilePeriodPage.razor` and `ReportRequestForm.razor`: auto-select only when exactly one selectable account or meter; disabled options for never-Agile rows; explain when none selectable and block submit (`FR-015`) in `src/Octopus.TariffAnalyser.Web/Components/Pages/AgilePeriodPage.razor`
+- [X] T080 [US1] Implement agreement window and latest-fully-published-day helpers (rates-complete per `data-model.md` `Agreement day.Rates complete`, single-agreement bounds, cross-agreement rejection) for the date picker in `src/Octopus.TariffAnalyser.Web/Services/AgilePeriodDateWindow.cs` (or extend an existing service)
+- [X] T081 [US1] Configure `ReportRequestForm.razor` `BbDateRangePicker` with `MinDate`, `MaxDate`, `DisabledDates`, custom `DateRangeQuickPick` presets per `research.md` section 5 and FR-021 (no built-in `Last7Days`; custom last 7 / 30 / this month / this year) in `src/Octopus.TariffAnalyser.Web/Components/AgilePeriod/ReportRequestForm.razor`
+- [X] T082 [P] [US1] Unit tests for custom preset end dates and published-day trimming (yesterday versus latest fully published, agreement start shortening) in `tests/Octopus.TariffAnalyser.Tests/Services/AgilePeriodDateWindowTests.cs` (colocate `AgilePeriodDateWindow` with T080 under `Octopus.TariffAnalyser` if the helpers are pure library code)
 
 **Checkpoint**: Date control matches SC-007; meter list matches SC-008.
 
@@ -213,8 +213,8 @@ Single solution at repository root: `src/`, `tests/`, per plan.md.
 
 **Purpose**: Re-verify quality gates and quickstart after UI and form changes.
 
-- [ ] T083 Run `bash scripts/verify-no-em-dash.sh`, `dotnet format Octopus.TariffAnalyser.slnx --verify-no-changes`, Release build with `-warnaserror`, and `dotnet test` per `quickstart.md` automated check
-- [ ] T084 Re-run full `quickstart.md` scenario table (including period-view checks on scenario 1, preset checks 10–11, and a manual SC-001 spot check for a long complete period up to 366 days); note failures only in `specs/001-agile-period-cost/quickstart.md`
+- [X] T083 Run `bash scripts/verify-no-em-dash.sh`, `dotnet format Octopus.TariffAnalyser.slnx --verify-no-changes`, Release build with `-warnaserror`, and `dotnet test` per `quickstart.md` automated check
+- [X] T084 Re-run full `quickstart.md` scenario table (including period-view checks on scenario 1, preset checks 10–11, and a manual SC-001 spot check for a long complete period up to 366 days); note failures only in `specs/001-agile-period-cost/quickstart.md`
 
 ---
 
@@ -325,3 +325,9 @@ Customer-visible fields below are defined in `data-model.md` and implemented onl
 - Do not read or render bills, payments, or address or fuel on the priced report (FR-020).
 - `[P]` tasks touch different files; serialise edits to `AgilePeriodPage.razor` and `ReportRequestForm.razor`.
 - Fetch BlazorBlueprint chart docs before T071 (`contracts/ui-report.md`).
+
+## Phase 12: Convergence
+
+- [X] T085 Sum unpriced consumption from half-to-even rounded kWh on unmatched slots that have a reading (use `RoundedConsumptionKwh`, not raw `ConsumptionKwh`) in `PeriodCostCalculator` for `Incomplete` and `NoPricedHalfHour`, add a unit test where raw and rounded differ, and re-run calculator tests per FR-010 (`data-model.md` `Period cost report.Unpriced consumption`, Constitution III) (`partial`)
+- [X] T086 In `AgilePeriodReportService.LoadDatePickerContextAsync`, build published-rate completeness across every Agile import agreement on the meter (fetch unit rates per distinct tariff code for the scan window, or equivalent), not only `agileAgreements[0]`, so selectable bounds and disabled dates are correct when a meter has had more than one sequential Agile agreement per FR-021 and US3/AC1 (`partial`)
+- [X] T087 Remove unused `ReportChartSeries.BuildDailyEnergyBars`, `BuildDayRateSeries`, and their records if nothing references them, or document why they remain; keep `BuildPeriodUnitRateView` as the only customer-facing series API per plan.md and FR-017 (`unrequested`)

@@ -1,7 +1,9 @@
 using System.Net;
+using BlazorBlueprint.Components;
 using Octopus.TariffAnalyser.Models;
 using Octopus.TariffAnalyser.Presentation;
 using Octopus.TariffAnalyser.Pricing;
+using Octopus.TariffAnalyser.Tariffs;
 using Octopus.TariffAnalyser.Time;
 using OctopusEnergy.Client;
 using OctopusEnergy.Client.Models.Accounts;
@@ -39,10 +41,13 @@ public sealed class AgilePeriodReportService(IOctopusEnergyClient client)
                 try
                 {
                     var account = await client.Accounts.GetAsync(number, cancellationToken).ConfigureAwait(false);
-                    var summary = FirstImportPropertySummary(account);
+                    var meters = MapRequestFormMeters(account);
+                    var selectable = meters.Any(m => m.Selectable);
+                    var summary = FirstPropertySummary(account);
                     accounts.Add(new AccountChoice(
                         number,
-                        SupplyLabels.FormatAccountChoice(number, summary)));
+                        SupplyLabels.FormatAccountChoice(number, summary),
+                        selectable));
                 }
                 catch (Exception ex) when (IsInaccessibleAccount(ex))
                 {
@@ -69,7 +74,7 @@ public sealed class AgilePeriodReportService(IOctopusEnergyClient client)
     }
 
     /// <summary>
-    /// Lists import meters for an account.
+    /// Lists every meter on an account for the request form.
     /// </summary>
     public async Task<MeterDiscovery> DiscoverMetersAsync(
         string accountNumber,
@@ -78,20 +83,97 @@ public sealed class AgilePeriodReportService(IOctopusEnergyClient client)
         try
         {
             var account = await client.Accounts.GetAsync(accountNumber, cancellationToken).ConfigureAwait(false);
-            var meters = MapImportMeters(account);
-            if (meters.Count == 0)
-            {
-                return new MeterDiscovery
-                {
-                    BlockingReport = Refusal(ReportOutcome.NoImportMeter, "No import electricity meters were found on this account.").Report,
-                };
-            }
-
-            return new MeterDiscovery { ImportMeters = meters };
+            var meters = MapRequestFormMeters(account);
+            return new MeterDiscovery { Meters = meters };
         }
         catch (Exception ex) when (IsApiFailure(ex))
         {
             return new MeterDiscovery { BlockingReport = ApiFailureReport(ex).Report };
+        }
+    }
+
+    /// <summary>
+    /// Builds date-picker constraints for a selectable import electricity meter.
+    /// </summary>
+    public async Task<AgilePeriodDatePickerContext?> LoadDatePickerContextAsync(
+        string accountNumber,
+        RequestFormMeter meter,
+        CancellationToken cancellationToken = default)
+    {
+        if (!meter.Selectable || meter.IsExport)
+        {
+            return null;
+        }
+
+        try
+        {
+            var importMeter = meter.ToImportMeter();
+            var agileAgreements = AgilePeriodDateWindow.GetAgileImportAgreements(importMeter);
+            if (agileAgreements.Count == 0)
+            {
+                return null;
+            }
+
+            var scanStart = AgilePeriodDateWindow.GetEarliestAgileStart(importMeter)
+                ?? EuropeLondonCalendar.Today;
+            var scanEnd = AgilePeriodDateWindow.GetLatestAgileEnd(importMeter);
+            if (scanEnd > EuropeLondonCalendar.Today)
+            {
+                scanEnd = EuropeLondonCalendar.Today;
+            }
+
+            var periodFrom = AnalysisPeriod.RangeStartInstant(scanStart);
+            var periodTo = AnalysisPeriod.RangeEndExclusiveInstant(scanEnd);
+            var chargeRequest = new TariffChargeListRequest { PeriodFrom = periodFrom, PeriodTo = periodTo };
+
+            var ratesByTariff = new Dictionary<string, AgilePeriodDateWindow.TariffChargeSets>(StringComparer.Ordinal);
+            foreach (var agreement in agileAgreements.GroupBy(a => a.TariffCode).Select(g => g.First()))
+            {
+                var tariff = agreement.ParsedTariffCode ?? TariffCode.Parse(agreement.TariffCode);
+                var unitRates = await ToListAsync(
+                    client.TariffRates.ListStandardUnitRatesAsync(tariff, chargeRequest, cancellationToken),
+                    cancellationToken).ConfigureAwait(false);
+
+                var standing = await ToListAsync(
+                    client.TariffRates.ListStandingChargesAsync(tariff, chargeRequest, cancellationToken),
+                    cancellationToken).ConfigureAwait(false);
+
+                ratesByTariff[agreement.TariffCode] = new AgilePeriodDateWindow.TariffChargeSets(unitRates, standing);
+            }
+
+            var agreementDays = AgilePeriodDateWindow.BuildMergedAgreementDaysForScan(
+                importMeter,
+                scanStart,
+                scanEnd,
+                ratesByTariff);
+            var latestPublished = AgilePeriodDateWindow.GetLatestFullyPublishedEndDate(scanStart, agreementDays);
+            var (minDate, maxDate) = AgilePeriodDateWindow.GetSelectableBounds(importMeter, latestPublished);
+
+            bool IsDisabled(DateTime dateTime)
+            {
+                var date = DateOnly.FromDateTime(dateTime.Date);
+                if (date < minDate || date > maxDate)
+                {
+                    return true;
+                }
+
+                return !AgilePeriodDateWindow.IsWithinAnyAgileAgreement(importMeter, date);
+            }
+
+            var presets = BuildPresets(importMeter, latestPublished, minDate, maxDate);
+
+            return new AgilePeriodDatePickerContext
+            {
+                MinDate = minDate,
+                MaxDate = maxDate,
+                LatestFullyPublishedEnd = latestPublished,
+                IsDateDisabled = IsDisabled,
+                Presets = presets,
+            };
+        }
+        catch (Exception ex) when (IsApiFailure(ex))
+        {
+            return null;
         }
     }
 
@@ -105,14 +187,16 @@ public sealed class AgilePeriodReportService(IOctopusEnergyClient client)
         try
         {
             var account = await client.Accounts.GetAsync(request.AccountNumber, cancellationToken).ConfigureAwait(false);
-            var meters = MapImportMeters(account);
-            var meter = meters.FirstOrDefault(m =>
-                m.Mpan == request.Mpan && m.SerialNumber == request.MeterSerialNumber);
+            var meters = MapRequestFormMeters(account);
+            var formMeter = meters.FirstOrDefault(m =>
+                m.PointIdentifier == request.Mpan && m.SerialNumber == request.MeterSerialNumber);
 
-            if (meter is null)
+            if (formMeter is null || !formMeter.Selectable || formMeter.IsExport)
             {
-                return Refusal(ReportOutcome.NoImportMeter, "The selected meter was not found on this account.");
+                return Refusal(ReportOutcome.NoImportMeter, "The selected meter cannot be priced on this slice.");
             }
+
+            var meter = formMeter.ToImportMeter();
 
             var periodFrom = AnalysisPeriod.RangeStartInstant(request.StartDate);
             var periodTo = AnalysisPeriod.RangeEndExclusiveInstant(request.EndDate);
@@ -165,22 +249,17 @@ public sealed class AgilePeriodReportService(IOctopusEnergyClient client)
                 unitRates,
                 standing);
 
-            var pricedSlots = calculation.Slots
-                .Where(s => Matching.HalfHourSlotClassifier.IsPriced(s.Classification))
-                .ToList();
-
-            var dailyBars = pricedSlots.Count > 0
-                ? ReportChartSeries.BuildDailyEnergyBars(
-                    request.StartDate,
-                    request.EndDate,
-                    pricedSlots)
-                : [];
+            var periodView = ReportChartSeries.BuildPeriodUnitRateView(
+                request.StartDate,
+                request.EndDate,
+                calculation.Slots,
+                calculation.Report.PeriodTotalPounds);
 
             return new AgilePeriodRunResult
             {
                 Report = calculation.Report,
                 Slots = calculation.Slots,
-                DailyBars = dailyBars,
+                PeriodUnitRateView = periodView,
             };
         }
         catch (Exception ex) when (IsApiFailure(ex))
@@ -189,9 +268,65 @@ public sealed class AgilePeriodReportService(IOctopusEnergyClient client)
         }
     }
 
-    private static List<ImportMeter> MapImportMeters(Account account)
+    private static List<DateRangeQuickPick> BuildPresets(
+        ImportMeter meter,
+        DateOnly? latestPublished,
+        DateOnly minDate,
+        DateOnly maxDate)
     {
-        var result = new List<ImportMeter>();
+        var presets = new List<DateRangeQuickPick>
+        {
+            DateRangePreset.Yesterday,
+            DateRangePreset.LastMonth,
+        };
+
+        if (AgilePeriodDateWindow.TryBuildLastSevenDaysRange(minDate, maxDate, latestPublished) is { } lastSeven)
+        {
+            presets.Insert(0, DateRangeQuickPick.Custom("Last 7 days", () =>
+                new DateRange(lastSeven.Start.ToDateTime(TimeOnly.MinValue), lastSeven.End.ToDateTime(TimeOnly.MinValue))));
+        }
+
+        var presetEnd = AgilePeriodDateWindow.GetPresetEndIncludingTodayWhenPublished(meter, latestPublished);
+        presets.Add(DateRangeQuickPick.Custom("Last 30 days", () =>
+        {
+            var start = presetEnd.AddDays(-29);
+            if (start < minDate)
+            {
+                start = minDate;
+            }
+
+            return new DateRange(start.ToDateTime(TimeOnly.MinValue), presetEnd.ToDateTime(TimeOnly.MinValue));
+        }));
+
+        presets.Add(DateRangeQuickPick.Custom("This month", () =>
+        {
+            var today = EuropeLondonCalendar.Today;
+            var monthStart = new DateOnly(today.Year, today.Month, 1);
+            if (monthStart < minDate)
+            {
+                monthStart = minDate;
+            }
+
+            return new DateRange(monthStart.ToDateTime(TimeOnly.MinValue), presetEnd.ToDateTime(TimeOnly.MinValue));
+        }));
+
+        presets.Add(DateRangeQuickPick.Custom("This year", () =>
+        {
+            var yearStart = new DateOnly(EuropeLondonCalendar.Today.Year, 1, 1);
+            if (yearStart < minDate)
+            {
+                yearStart = minDate;
+            }
+
+            return new DateRange(yearStart.ToDateTime(TimeOnly.MinValue), presetEnd.ToDateTime(TimeOnly.MinValue));
+        }));
+
+        return presets;
+    }
+
+    private static List<RequestFormMeter> MapRequestFormMeters(Account account)
+    {
+        var result = new List<RequestFormMeter>();
         foreach (var property in account.Properties)
         {
             var propertySummary = SupplyLabels.FormatPropertySummary(
@@ -201,23 +336,60 @@ public sealed class AgilePeriodReportService(IOctopusEnergyClient client)
 
             foreach (var point in property.ElectricityMeterPoints)
             {
-                if (point.IsExport == true)
-                {
-                    continue;
-                }
-
+                var isExport = point.IsExport == true;
+                var fuel = isExport ? "Export" : "Electricity";
                 foreach (var nested in point.Meters)
                 {
-                    var agreements = point.Agreements
-                        .Select(MapAgreement)
-                        .ToList();
+                    var agreements = point.Agreements.Select(MapAgreement).ToList();
+                    var selectable = HasEverHadAgileImport(agreements) && !isExport;
+                    result.Add(new RequestFormMeter(
+                        point.Mpan,
+                        nested.SerialNumber,
+                        fuel,
+                        isExport,
+                        selectable,
+                        agreements,
+                        propertySummary));
+                }
+            }
 
-                    result.Add(new ImportMeter(point.Mpan, nested.SerialNumber, agreements, propertySummary));
+            foreach (var gasPoint in property.GasMeterPoints)
+            {
+                foreach (var nested in gasPoint.Meters)
+                {
+                    var agreements = gasPoint.Agreements.Select(MapAgreement).ToList();
+                    var selectable = HasEverHadAgileImport(agreements);
+                    result.Add(new RequestFormMeter(
+                        gasPoint.Mprn,
+                        nested.SerialNumber,
+                        "Gas",
+                        IsExport: false,
+                        selectable,
+                        agreements,
+                        propertySummary));
                 }
             }
         }
 
         return result;
+    }
+
+    private static bool HasEverHadAgileImport(IReadOnlyList<MeterAgreement> agreements)
+    {
+        foreach (var agreement in agreements)
+        {
+            if (agreement.ParsedTariffCode is { } parsed && AgileTariffRules.IsAgileImport(parsed))
+            {
+                return true;
+            }
+
+            if (AgileTariffRules.TryIsAgileImport(agreement.TariffCode, out _))
+            {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     private static MeterAgreement MapAgreement(TariffAgreement agreement) =>
@@ -280,11 +452,11 @@ public sealed class AgilePeriodReportService(IOctopusEnergyClient client)
             _ => false,
         };
 
-    private static string? FirstImportPropertySummary(Account account)
+    private static string? FirstPropertySummary(Account account)
     {
         foreach (var property in account.Properties)
         {
-            if (!property.ElectricityMeterPoints.Any(p => p.IsExport != true))
+            if (property.ElectricityMeterPoints.Count == 0 && property.GasMeterPoints.Count == 0)
             {
                 continue;
             }
