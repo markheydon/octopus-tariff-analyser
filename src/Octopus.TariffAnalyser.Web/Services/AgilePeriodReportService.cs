@@ -274,55 +274,91 @@ public sealed class AgilePeriodReportService(IOctopusEnergyClient client)
         DateOnly minDate,
         DateOnly maxDate)
     {
-        var presets = new List<DateRangeQuickPick>
-        {
-            DateRangePreset.Yesterday,
-            DateRangePreset.LastMonth,
-        };
+        var presets = new List<DateRangeQuickPick>();
+        var yesterday = EuropeLondonCalendar.Yesterday;
+        AddPresetIfWithinSingleAgreement(
+            presets,
+            meter,
+            minDate,
+            maxDate,
+            "Yesterday",
+            yesterday,
+            yesterday);
 
         if (AgilePeriodDateWindow.TryBuildLastSevenDaysRange(minDate, maxDate, latestPublished) is { } lastSeven)
         {
-            presets.Insert(0, DateRangeQuickPick.Custom("Last 7 days", () =>
-                new DateRange(lastSeven.Start.ToDateTime(TimeOnly.MinValue), lastSeven.End.ToDateTime(TimeOnly.MinValue))));
+            AddPresetIfWithinSingleAgreement(
+                presets,
+                meter,
+                minDate,
+                maxDate,
+                "Last 7 days",
+                lastSeven.Start,
+                lastSeven.End);
         }
 
         var presetEnd = AgilePeriodDateWindow.GetPresetEndIncludingTodayWhenPublished(meter, latestPublished);
-        presets.Add(DateRangeQuickPick.Custom("Last 30 days", () =>
+        AddPresetIfWithinSingleAgreement(
+            presets,
+            meter,
+            minDate,
+            maxDate,
+            "Last 30 days",
+            presetEnd.AddDays(-29) < minDate ? minDate : presetEnd.AddDays(-29),
+            presetEnd);
+
+        var today = EuropeLondonCalendar.Today;
+        var monthStart = new DateOnly(today.Year, today.Month, 1);
+        if (monthStart < minDate)
         {
-            var start = presetEnd.AddDays(-29);
-            if (start < minDate)
-            {
-                start = minDate;
-            }
+            monthStart = minDate;
+        }
 
-            return new DateRange(start.ToDateTime(TimeOnly.MinValue), presetEnd.ToDateTime(TimeOnly.MinValue));
-        }));
+        AddPresetIfWithinSingleAgreement(presets, meter, minDate, maxDate, "This month", monthStart, presetEnd);
 
-        presets.Add(DateRangeQuickPick.Custom("This month", () =>
+        var yearStart = new DateOnly(today.Year, 1, 1);
+        if (yearStart < minDate)
         {
-            var today = EuropeLondonCalendar.Today;
-            var monthStart = new DateOnly(today.Year, today.Month, 1);
-            if (monthStart < minDate)
-            {
-                monthStart = minDate;
-            }
+            yearStart = minDate;
+        }
 
-            return new DateRange(monthStart.ToDateTime(TimeOnly.MinValue), presetEnd.ToDateTime(TimeOnly.MinValue));
-        }));
+        AddPresetIfWithinSingleAgreement(presets, meter, minDate, maxDate, "This year", yearStart, presetEnd);
 
-        presets.Add(DateRangeQuickPick.Custom("This year", () =>
-        {
-            var yearStart = new DateOnly(EuropeLondonCalendar.Today.Year, 1, 1);
-            if (yearStart < minDate)
-            {
-                yearStart = minDate;
-            }
-
-            return new DateRange(yearStart.ToDateTime(TimeOnly.MinValue), presetEnd.ToDateTime(TimeOnly.MinValue));
-        }));
+        var previousMonth = today.AddMonths(-1);
+        var lastMonthStart = new DateOnly(previousMonth.Year, previousMonth.Month, 1);
+        var lastMonthEnd = lastMonthStart.AddMonths(1).AddDays(-1);
+        AddPresetIfWithinSingleAgreement(
+            presets,
+            meter,
+            minDate,
+            maxDate,
+            "Last month",
+            lastMonthStart,
+            lastMonthEnd);
 
         return presets;
     }
+
+    private static void AddPresetIfWithinSingleAgreement(
+        List<DateRangeQuickPick> presets,
+        ImportMeter meter,
+        DateOnly minDate,
+        DateOnly maxDate,
+        string label,
+        DateOnly nominalStart,
+        DateOnly nominalEnd)
+    {
+        if (AgilePeriodDateWindow.TryClampRangeToSingleAgreement(meter, nominalStart, nominalEnd, minDate, maxDate)
+            is not { } clamped)
+        {
+            return;
+        }
+
+        presets.Add(DateRangeQuickPick.Custom(label, () => ToDateRange(clamped)));
+    }
+
+    private static DateRange ToDateRange((DateOnly Start, DateOnly End) range) =>
+        new(range.Start.ToDateTime(TimeOnly.MinValue), range.End.ToDateTime(TimeOnly.MinValue));
 
     private static List<RequestFormMeter> MapRequestFormMeters(Account account)
     {

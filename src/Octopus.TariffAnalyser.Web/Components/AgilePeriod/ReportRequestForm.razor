@@ -4,34 +4,66 @@
         {
             <div class="report-form-field">
                 <label class="report-form-label">Account</label>
-                <BbSelect
-                    TValue="string"
-                    Disabled="@IsBusy"
-                    Value="@SelectedAccountValue"
-                    ValueChanged="OnAccountValueChangedAsync"
-                    Options="@AccountOptions"
-                    Placeholder="Choose account"
-                    Class="w-full" />
+                <BbSelect TValue="string"
+                          Disabled="@IsBusy"
+                          Value="@SelectedAccountValue"
+                          ValueChanged="OnAccountValueChangedAsync"
+                          Placeholder="Choose account"
+                          Class="w-full">
+                    <BbSelectTrigger>
+                        <BbSelectValue Placeholder="Choose account" />
+                    </BbSelectTrigger>
+                    <BbSelectContent>
+                        @foreach (var account in AccountChoices)
+                        {
+                            <BbSelectItem Value="@account.AccountNumber" Text="@account.DisplayLabel" Disabled="@(!account.Selectable)" />
+                        }
+                    </BbSelectContent>
+                </BbSelect>
             </div>
         }
 
-        @if (ImportMeters.Count > 1)
+        @if (Meters.Count > 1)
         {
             <div class="report-form-field">
-                <label class="report-form-label">Import meter</label>
-                <BbSelect
-                    TValue="string"
-                    Disabled="@IsBusy"
-                    @bind-Value="SelectedMeterValue"
-                    Options="@MeterOptions"
-                    Placeholder="Choose meter"
-                    Class="w-full" />
+                <label class="report-form-label">Meter</label>
+                <BbSelect TValue="string"
+                          Disabled="@IsBusy"
+                          Value="@SelectedMeterValue"
+                          ValueChanged="OnMeterValueChangedAsync"
+                          Placeholder="Choose meter"
+                          Class="w-full">
+                    <BbSelectTrigger>
+                        <BbSelectValue Placeholder="Choose meter" />
+                    </BbSelectTrigger>
+                    <BbSelectContent>
+                        @foreach (var meter in Meters)
+                        {
+                            <BbSelectItem Value="@MeterKey(meter)" Text="@MeterLabel(meter)" Disabled="@(!meter.Selectable)" />
+                        }
+                    </BbSelectContent>
+                </BbSelect>
             </div>
         }
 
         <div class="report-form-field">
             <label class="report-form-label">Date range</label>
-            <BbDateRangePicker @bind-Value="DateRange" Disabled="@IsBusy" ShowPresets="true" MaxDate="DateTime.Today" Class="w-full" />
+            @if (DatePickerContext is not null)
+            {
+                <BbDateRangePicker
+                    @bind-Value="DateRange"
+                    Disabled="@IsBusy"
+                    ShowPresets="true"
+                    Presets="@DatePickerContext.Presets"
+                    MinDate="@DatePickerContext.MinDate.ToDateTime(TimeOnly.MinValue)"
+                    MaxDate="@DatePickerContext.MaxDate.ToDateTime(TimeOnly.MinValue)"
+                    DisabledDates="@DatePickerContext.IsDateDisabled"
+                    Class="w-full" />
+            }
+            else
+            {
+                <BbDateRangePicker @bind-Value="DateRange" Disabled="true" Class="w-full" />
+            }
         </div>
 
         <div class="report-form-actions">
@@ -55,7 +87,7 @@
     public IReadOnlyList<AccountChoice> AccountChoices { get; set; } = [];
 
     [Parameter]
-    public IReadOnlyList<ImportMeter> ImportMeters { get; set; } = [];
+    public IReadOnlyList<RequestFormMeter> Meters { get; set; } = [];
 
     [Parameter]
     public string? SelectedAccountNumber { get; set; }
@@ -64,10 +96,13 @@
     public EventCallback<string?> SelectedAccountNumberChanged { get; set; }
 
     [Parameter]
-    public ImportMeter? SelectedMeter { get; set; }
+    public RequestFormMeter? SelectedMeter { get; set; }
 
     [Parameter]
-    public EventCallback<ImportMeter?> SelectedMeterChanged { get; set; }
+    public EventCallback<RequestFormMeter?> SelectedMeterChanged { get; set; }
+
+    [Parameter]
+    public AgilePeriodDatePickerContext? DatePickerContext { get; set; }
 
     [Parameter]
     public EventCallback<AnalysisRequest> OnSubmit { get; set; }
@@ -79,37 +114,32 @@
     public bool IsRunningReport { get; set; }
 
     private DateRange? DateRange { get; set; }
-    private string SelectedAccountValue { get; set; } = string.Empty;
-    private string SelectedMeterValue { get; set; } = string.Empty;
-
-    private List<SelectOption<string>> AccountOptions =>
-        AccountChoices.Select(a => new SelectOption<string>(a.AccountNumber, a.DisplayLabel)).ToList();
-
-    private List<SelectOption<string>> MeterOptions =>
-        ImportMeters.Select(m => new SelectOption<string>(
-            MeterKey(m),
-            SupplyLabels.FormatMeterChoice(m.Mpan, m.SerialNumber, m.PropertySummary))).ToList();
+    private string? SelectedAccountValue { get; set; }
+    private string? SelectedMeterValue { get; set; }
 
     private bool CanSubmit =>
         !string.IsNullOrWhiteSpace(ResolvedAccount)
-        && ResolvedMeter is not null
+        && ResolvedMeter is { Selectable: true }
+        && DatePickerContext is not null
         && DateRange is { } range
-        && range.Start.Date <= range.End.Date;
+        && range.Start.Date <= range.End.Date
+        && RangeIsValid(range);
 
     private string? ResolvedAccount =>
-        AccountChoices.Count == 1 ? AccountChoices[0].AccountNumber :
-        string.IsNullOrWhiteSpace(SelectedAccountValue) ? null : SelectedAccountValue;
+        AccountChoices.Count == 1 && AccountChoices[0].Selectable
+            ? AccountChoices[0].AccountNumber
+            : string.IsNullOrWhiteSpace(SelectedAccountValue) ? null : SelectedAccountValue;
 
-    private ImportMeter? ResolvedMeter
+    private RequestFormMeter? ResolvedMeter
     {
         get
         {
-            if (ImportMeters.Count == 1)
+            if (Meters.Count == 1 && Meters[0].Selectable)
             {
-                return ImportMeters[0];
+                return Meters[0];
             }
 
-            return ImportMeters.FirstOrDefault(m => MeterKey(m) == SelectedMeterValue);
+            return Meters.FirstOrDefault(m => MeterKey(m) == SelectedMeterValue);
         }
     }
 
@@ -123,6 +153,39 @@
         if (SelectedMeter is not null)
         {
             SelectedMeterValue = MeterKey(SelectedMeter);
+        }
+
+        SanitizeDateRange();
+    }
+
+    private void SanitizeDateRange()
+    {
+        if (DateRange is not { } range || DatePickerContext is null || ResolvedMeter is null)
+        {
+            return;
+        }
+
+        if (RangeIsValid(range))
+        {
+            return;
+        }
+
+        var start = DateOnly.FromDateTime(range.Start.Date);
+        var end = DateOnly.FromDateTime(range.End.Date);
+        if (AgilePeriodDateWindow.TryClampRangeToSingleAgreement(
+                ResolvedMeter.ToImportMeter(),
+                start,
+                end,
+                DatePickerContext.MinDate,
+                DatePickerContext.MaxDate) is { } clamped)
+        {
+            DateRange = new DateRange(
+                clamped.Start.ToDateTime(TimeOnly.MinValue),
+                clamped.End.ToDateTime(TimeOnly.MinValue));
+        }
+        else
+        {
+            DateRange = null;
         }
     }
 
@@ -138,7 +201,7 @@
 
         var request = new AnalysisRequest(
             ResolvedAccount,
-            ResolvedMeter.Mpan,
+            ResolvedMeter.PointIdentifier,
             ResolvedMeter.SerialNumber,
             DateOnly.FromDateTime(DateRange.Start.Date),
             DateOnly.FromDateTime(DateRange.End.Date));
@@ -146,14 +209,46 @@
         await OnSubmit.InvokeAsync(request);
     }
 
-    private async Task OnAccountValueChangedAsync(string value)
+    private async Task OnAccountValueChangedAsync(string? value)
     {
-        SelectedAccountValue = value;
+        SelectedAccountValue = value ?? string.Empty;
         SelectedMeterValue = string.Empty;
         var account = string.IsNullOrWhiteSpace(value) ? null : value;
         await SelectedAccountNumberChanged.InvokeAsync(account);
         await SelectedMeterChanged.InvokeAsync(null);
     }
 
-    private static string MeterKey(ImportMeter meter) => $"{meter.Mpan}|{meter.SerialNumber}";
+    private async Task OnMeterValueChangedAsync(string? value)
+    {
+        SelectedMeterValue = value ?? string.Empty;
+        var meter = Meters.FirstOrDefault(m => MeterKey(m) == value);
+        await SelectedMeterChanged.InvokeAsync(meter);
+    }
+
+    private bool RangeIsValid(DateRange range)
+    {
+        if (DatePickerContext is null || ResolvedMeter is null)
+        {
+            return false;
+        }
+
+        var start = DateOnly.FromDateTime(range.Start.Date);
+        var end = DateOnly.FromDateTime(range.End.Date);
+        if (start < DatePickerContext.MinDate || end > DatePickerContext.MaxDate)
+        {
+            return false;
+        }
+
+        return AgilePeriodDateWindow.RangeWithinSingleAgileAgreement(ResolvedMeter.ToImportMeter(), start, end);
+    }
+
+    private string MeterLabel(RequestFormMeter meter) =>
+        SupplyLabels.FormatMeterChoice(
+            meter.PointIdentifier,
+            meter.SerialNumber,
+            meter.FuelLabel,
+            meter.PropertySummary,
+            showFuelLabel: Meters.Count > 1);
+
+    private static string MeterKey(RequestFormMeter meter) => $"{meter.PointIdentifier}|{meter.SerialNumber}";
 }

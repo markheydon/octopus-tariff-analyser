@@ -62,6 +62,43 @@ public sealed class AgilePeriodDateWindowTests
     }
 
     [Fact]
+    public void TryClampRangeToSingleAgreement_ShortensEndAtTariffBoundary()
+    {
+        var firstCode = TariffCode.Parse("E-1R-AGILE-FLEX-22-11-25-C");
+        var secondCode = TariffCode.Parse("E-1R-AGILE-FLEX-24-01-25-C");
+        var boundary = new DateOnly(2024, 6, 14);
+        var secondStart = new DateOnly(2024, 6, 15);
+        var agreements = new[]
+        {
+            new MeterAgreement(
+                firstCode.ToString(),
+                firstCode,
+                AnalysisPeriod.RangeStartInstant(boundary.AddDays(-30)),
+                AnalysisPeriod.RangeEndExclusiveInstant(boundary)),
+            new MeterAgreement(
+                secondCode.ToString(),
+                secondCode,
+                AnalysisPeriod.RangeStartInstant(secondStart),
+                null),
+        };
+        var meter = new ImportMeter("123", "SERIAL", agreements);
+        var minDate = boundary.AddDays(-6);
+        var maxDate = secondStart;
+
+        var clamped = AgilePeriodDateWindow.TryClampRangeToSingleAgreement(
+            meter,
+            boundary.AddDays(-6),
+            secondStart,
+            minDate,
+            maxDate);
+
+        Assert.NotNull(clamped);
+        Assert.Equal(boundary.AddDays(-6), clamped.Value.Start);
+        Assert.Equal(boundary, clamped.Value.End);
+        Assert.True(AgilePeriodDateWindow.RangeWithinSingleAgileAgreement(meter, clamped.Value.Start, clamped.Value.End));
+    }
+
+    [Fact]
     public void GetPresetEndIncludingTodayWhenPublished_UsesTodayWhenFullyPublished()
     {
         var meter = MeterWithAgileThrough(EuropeLondonCalendar.Today);

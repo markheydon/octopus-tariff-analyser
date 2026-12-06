@@ -168,6 +168,53 @@ public static class AgilePeriodDateWindow
     }
 
     /// <summary>
+    /// Trims an inclusive range to the picker window and, when needed, to one Agile agreement.
+    /// </summary>
+    public static (DateOnly Start, DateOnly End)? TryClampRangeToSingleAgreement(
+        ImportMeter meter,
+        DateOnly start,
+        DateOnly end,
+        DateOnly minDate,
+        DateOnly maxDate)
+    {
+        ArgumentNullException.ThrowIfNull(meter);
+        if (end < start)
+        {
+            return null;
+        }
+
+        start = start < minDate ? minDate : start;
+        end = end > maxDate ? maxDate : end;
+        if (end < start)
+        {
+            return null;
+        }
+
+        if (RangeWithinSingleAgileAgreement(meter, start, end))
+        {
+            return (start, end);
+        }
+
+        for (var candidateEnd = end; candidateEnd >= start; candidateEnd = candidateEnd.AddDays(-1))
+        {
+            if (RangeWithinSingleAgileAgreement(meter, start, candidateEnd))
+            {
+                return (start, candidateEnd);
+            }
+        }
+
+        for (var candidateStart = start.AddDays(1); candidateStart <= end; candidateStart = candidateStart.AddDays(1))
+        {
+            if (RangeWithinSingleAgileAgreement(meter, candidateStart, end))
+            {
+                return (candidateStart, end);
+            }
+        }
+
+        return null;
+    }
+
+    /// <summary>
     /// End date for the custom "Last 7 days" preset: earlier of yesterday and latest published, at least agreement start.
     /// </summary>
     public static DateOnly? GetLastSevenDaysPresetEnd(
