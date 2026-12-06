@@ -31,25 +31,28 @@ Viewer discovery uses `GetViewerAsync` for account numbers only. For each number
 Transitions (handled on the page before `RunReportAsync`, not as calculator outcomes):
 
 - Zero loadable accounts → refusal `NoAccounts`. No meter call.
-- One loadable account → selected automatically on page load.
-- More than one → `BbSelect` in `ReportRequestForm` until the customer picks one. No automatic pick. Changing account clears the meter choice and reloads meters.
+- Loadable accounts, none of which has ever had an Agile import agreement → accounts stay visible, none can be selected, the page explains that, and no report runs.
+- Exactly one selectable account → selected automatically on page load.
+- More than one selectable account → `BbSelect` until the customer picks one. No automatic pick. Changing account clears the meter choice and reloads meters.
 
-## Import meter
+## Meter on the request form
 
-Derived from `Accounts.GetAsync`. Gas points are not mapped. A meter point is listed only when it is electricity and `IsExport` is not `true`.
+Derived from `Accounts.GetAsync`. Every meter the account payload exposes is listed, including gas and export. None of those is priced unless it is the chosen meter and it has an Agile import agreement.
 
 | Field | Rules |
 | --- | --- |
-| MPAN | From the meter point. |
+| MPAN or equivalent identifier | From the meter point. |
 | Serial number | From a nested meter. One serial per listed row. |
-| Agreements | Tariff code string, parsed `TariffCode` when `TryParse` succeeds, valid-from, valid-to. |
+| Fuel label | Electricity or gas when the payload says so. Omitted when fuel is unknown, and omitted when only one meter is listed. |
+| Selectable | True when this meter has ever had an Agile import agreement, including an agreement that has ended. Otherwise the row is shown and cannot be selected. |
+| Agreements | Tariff code string, parsed `TariffCode` when `TryParse` succeeds, valid-from, valid-to. Used to decide selectability and the date window. |
 | Property summary | Optional. Address line 1, town, and postcode for the parent property, formatted for picker labels only. Not shown on the priced report. |
 
 Transitions (FR-015, on the page before pricing):
 
-- Zero import meters → refusal `NoImportMeter`.
-- One import meter → selected automatically when meters load.
-- More than one and none chosen → meter `BbSelect` in the request form; submit disabled until resolved.
+- No selectable meter → the meters stay visible, the page explains that no Agile import agreement is available, and no report runs.
+- Exactly one selectable meter → selected automatically when meters load.
+- More than one selectable meter → meter `BbSelect`; none is selected automatically; submit stays disabled until the customer chooses one.
 
 Bills, payments, and other contact channels on the account payload are not read or rendered.
 
@@ -117,14 +120,14 @@ The object the page binds to. One outcome per run.
 ### Outcomes
 
 ```text
-ChooseAccount / ChooseMeter → reserved in `ReportOutcome` for copy hooks; live flow uses the request form instead
+ChooseAccount / ChooseMeter → reserved enum values in `ReportOutcome` for refusal copy only; account and meter choice is always handled in `ReportRequestForm` and `AgilePeriodPage` before `RunReportAsync` (no calculator branch)
 RejectedRange → stop
 MultipleAgreements → stop
 NotAgile → stop
 NoAccounts / NoImportMeter → stop
-UnpublishedRates → stop, no cost, no gap list
-NoPricedHalfHour → gaps listed, no period total (FR-011)
-Incomplete → at least one priced slot and at least one unmatched slot
+UnpublishedRates → stop, no cost, no unmatched summary
+NoPricedHalfHour → unmatched count and unpriced consumption, no period total, no period unit-rate view (FR-011)
+Incomplete → at least one priced slot and at least one unmatched slot; period total labelled incomplete
 Complete → every expected slot priced
 ```
 
@@ -138,17 +141,18 @@ Complete → every expected slot priced
 | VAT basis | Including VAT (FR-003). |
 | Coverage | Complete, or incomplete. |
 | Priced consumption | Sum of rounded kWh on priced slots. |
-| Unpriced consumption | Sum of known consumption on unmatched slots. Slots with no reading contribute nothing. |
+| Unpriced consumption | Sum of known consumption on unmatched slots, each already rounded to 0.01 kWh. Slots with no reading contribute nothing. Shown even when the figure is 0.00 and the count is not zero (FR-010). |
 | Energy cost | Sum of unrounded slot charges, then one half-to-even rounding to the nearest penny. Displayed in pounds. |
 | Standing charge | Sum of daily inc-VAT standing charges, then one half-to-even rounding to the nearest penny. Full range, not reduced for gaps (FR-007). Displayed in pounds. Day count shown. |
 | Period total | Energy cost plus standing charge, in pounds, no further rounding (FR-006). On `Incomplete`, the total is labelled incomplete. |
 | Effective average unit rate | Displayed energy cost in pence divided by priced consumption. Pence per kWh, 2 decimal places, half-to-even. Not applicable when priced consumption is zero (FR-008). Excludes standing charge. |
-| Unmatched slots | Local start and consumption when a reading exists (FR-010). |
+| Unmatched count | How many expected half-hours are unmatched (FR-010). Not a list of those half-hours. |
 | Agreement | Tariff code and the dates it covers. |
+| Period unit-rate view | Present only when `PeriodTotalPounds` is present. One row per local date. See Presentation series. |
 
 ### Fields when no half-hour is priced
 
-No period total, no energy cost presented as the cost of the period, no standing-charge-only total (FR-011 and the "no readings" edge case). Gaps are listed when FR-019 passed. Average is not shown.
+No period total, no energy cost presented as the cost of the period, no standing-charge-only total, no period unit-rate view (FR-011 and the "no readings" edge case). When FR-019 passed, the unmatched count and unpriced consumption are shown. Average is not shown. Each unmatched half-hour is not listed.
 
 ### Refusal payloads
 
@@ -156,7 +160,7 @@ No period total, no energy cost presented as the cost of the period, no standing
 | --- | --- |
 | `MultipleAgreements` | Each tariff code and the dates it covers in the range. No total. |
 | `NotAgile` | This slice only prices Agile on the agreement they were on. No total. |
-| `UnpublishedRates` | Latest end date whose rates are fully published, or a statement that the start date is not fully published. Prompt to request a range that ends on or before a fully published date. No gap table. |
+| `UnpublishedRates` | Latest end date whose rates are fully published, or a statement that the start date is not fully published. Prompt to request a range that ends on or before a fully published date. No unmatched count and no period unit-rate view. |
 | `ChooseAccount` / `ChooseMeter` | The list to choose from. No total. |
 | `RejectedRange` | Use whole local dates. No prorated standing charge. |
 
@@ -164,13 +168,18 @@ Negative energy cost is valid. The period total may be below the standing charge
 
 ## Presentation series
 
-Not a second cost model. Built only from a `Complete` or `Incomplete` report.
+Not a second cost model. Built in `ReportChartSeries` from slots already on a `Complete` or `Incomplete` report. The builder reads `UnitRateIncVatPence` and the unrounded slot charge. It does not price the period again.
 
-| Series | Source | Shown when |
-| --- | --- | --- |
-| Daily energy bars | For each local date, sum of unrounded priced slot charges, in pounds. Dates with no priced slot show a zero bar when other dates priced; the caption states bars are unrounded and the headline energy cost is the once-rounded period figure. | At least one priced slot whose unrounded energy charges sum to more than zero pounds for the period (all-zero consumption still prices but omits charts) |
-| Day rate line | For the selected local date, inc-VAT unit rate at each priced slot, step line. Unmatched slots are gaps in the line, not zero prices. | Same condition as daily energy bars |
+Shown only when the report has a period total, including when every energy bar is £0. Absent when there is no period total.
 
-The selected day defaults to the start date. Changing it does not re-price the period and does not rank slots.
+One `PeriodDayRateRow` per local date from start through end:
 
-These series must not add monthly totals, a peak-window total, or a cheapest or dearest slot (FR-017).
+| Field | Rules |
+| --- | --- |
+| Date | That Europe/London date. |
+| Unrounded energy cost pounds | Sum of unrounded priced-slot charges on that date. Zero when none priced. Not penny-rounded. Not a second official energy cost. |
+| Rate points | One point per expected slot that occurred. X is elapsed minutes from that date's local midnight instant. Y is the inc-VAT pence rate already used, or null when the slot is unmatched. A null is a gap, not zero. A half-hour that did not occur has no point and is not a gap. A negative rate stays negative. |
+
+Shared scales, not callouts: rate Y includes 0 and every priced rate in the period; energy value axis uses the largest absolute daily pounds. The view does not name a cheapest or dearest slot or day, does not average the dates into one rate, and does not add a monthly or peak total (FR-017, FR-022).
+
+There is no selected day. The view has no control, and it does not re-price the report.

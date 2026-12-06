@@ -1,6 +1,6 @@
 # Roadmap: v1 retrospective Agile analysis
 
-Answer whether Octopus Agile has actually saved money for an import electricity customer, using real half-hourly consumption and published rates. v1.0 ([GOALS.md](../../GOALS.md)) is too large for one Spec Kit cycle, so it is split into independently specifiable vertical slices. Each slice will run through its own specify → plan → tasks → implement cycle when Spec Kit is initialised ([TEMPLATE.md](../../TEMPLATE.md)).
+Answer whether Octopus Agile has actually saved money for an import electricity customer, using real half-hourly consumption and published rates. v1.0 ([GOALS.md](../../GOALS.md)) is too large for one Spec Kit cycle, so it is split into independently specifiable vertical slices. Each slice runs through its own specify → plan → tasks → implement cycle (R1: [specs/001-agile-period-cost/spec.md](../001-agile-period-cost/spec.md)).
 
 **Parent epic:** [ROADMAP.md](../../ROADMAP.md) → **E1**.
 
@@ -42,5 +42,5 @@ R4 can be specified once R1 is done; it is ordered after R3 in the table because
 | Billing rounding | 0.01 kWh half-to-even before price multiply; [SCOPE.md](../../SCOPE.md) and [docs/explanation/calculation-defaults.md](../../docs/explanation/calculation-defaults.md); change via ADR if we diverge. |
 | Spanning agreements | Report and do not blend in R1. |
 | Solution / projects | [Octopus.TariffAnalyser.slnx](../../Octopus.TariffAnalyser.slnx), `Octopus.TariffAnalyser` / `Octopus.TariffAnalyser.Tests`. |
-| Spec Kit | `specify init` deferred until Dev Container setup by maintainer. |
+| Spec Kit | Initialised; active slice specs under `specs/` (R1 in progress). |
 | Local API key | [solo-vault.json](../../solo-vault.json) maps `OCTOPUS_ENERGY_API_KEY` → secret `octopus-energy-api-key` (aligned with other Octopus projects); forks customise `vault`. |

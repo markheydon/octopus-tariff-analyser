@@ -47,11 +47,11 @@ Implementation confirms `AddDotnetProject` and `AddParameter` against `aspire do
 | Half-hourly import consumption | `client.Consumption.ListElectricityAsync` with `PeriodFrom`, `PeriodTo`, and no `GroupBy.Day` |
 | Unit rates and standing charges | `client.TariffRates.ListStandardUnitRatesAsync` and `ListStandingChargesAsync` |
 
-Do not call `AccountBilling`, meter-reading mutations, devices, telemetry, Octoplus, or product switch. Gas meter points and export meter points (`IsExport == true`) are ignored.
+Do not call `AccountBilling`, meter-reading mutations, devices, telemetry, Octoplus, or product switch. Gas consumption and export consumption are not read for a cost. Gas meter points and export meter points are still listed in the request form (FR-015). A meter is selectable only when it has ever had an Agile import agreement, including one that has ended. Fuel type on a meter label comes from the account payload (electricity or gas, and export when that is how the point is marked). When fuel is missing, the label omits it. When only one meter is listed, the label omits fuel even if it is known.
 
 Viewer discovery may list account numbers the key no longer reaches. Those `Accounts.GetAsync` calls (403/404) are skipped so the picker only shows loadable accounts. If every listed number fails, the run stops with `NoAccounts` and guidance to check API key access.
 
-Account and meter choice matches FR-015 on the page: one loadable account or one import meter is auto-selected; more than one uses `BbSelect` in the request form with optional property hints from `SupplyLabels` in the class library. None loadable stops with an explanation. `ChooseAccount` / `ChooseMeter` report outcomes are reserved but not emitted by the application service.
+Account and meter choice matches FR-015 on the page. Every loadable account and every meter on the selected account is shown. An account or meter that has never had an Agile import agreement is visible and not selectable. If exactly one account or exactly one meter can be selected, it is selected automatically. If more than one can, the customer chooses, and none of those is selected automatically. If none can, the page explains that no Agile import agreement is available and does not run a report. Optional property hints come from `SupplyLabels` in the class library and stay off the priced report. `ChooseAccount` / `ChooseMeter` report outcomes are reserved but not emitted by the application service.
 
 **Rationale:** FR-020 names meters, the agreement, half-hourly import consumption, and published rates, and forbids bills, payments, and contact details. Viewer discovery avoids asking the customer for an `A-` number they may not have to hand. REST account detail is how the SDK exposes meter points and `TariffAgreement` values. Rate history is public and does not need the key, but the same registered client is used.
 
@@ -82,7 +82,9 @@ Anything else inside the range, including Economy 7 (`E-2R`) and gas, is "not Ag
 
 **Decision:** Expected slots are Europe/London half-hours from local midnight at the start date inclusive to local midnight after the end date exclusive, built with `OctopusEnergyTime.AssumeEuropeLondon`. Short and long clock-change days keep the slots that exist. Query `PeriodFrom` and `PeriodTo` with those same instants. Do not shift the window to the Agile 23:00-23:00 market day.
 
-A day fails FR-019 when any expected slot on that local date has no published standard unit rate. The run then calculates no cost. The message names the latest end date on or before the requested end whose every local half-hour has a rate, and asks for a range that ends on or before that date. Those unpublished slots are not listed as unmatched gaps.
+A day fails FR-019 when any expected slot on that local date has no published standard unit rate. The run then calculates no cost. The message names the latest end date on or before the requested end whose every local half-hour has a rate, and asks for a range that ends on or before that date. Those unpublished slots are not reported as unmatched.
+
+The request form applies the same window before submit (FR-021). `BbDateRangePicker` `MinDate`, `MaxDate`, and `DisabledDates` allow only whole days inside an Agile import agreement on the chosen meter, on or before the latest fully published day. A day in that window stays selectable when readings are missing. Built-in `DateRangePreset.Last7Days` includes today, so it must not be used. "Last 7 days", "last 30 days", "this month", and "this year" are `DateRangeQuickPick.Custom` factories. "Last 7 days" ends on the earlier of yesterday in Europe/London and the latest fully published day, covers at most seven calendar days, shortens when the agreement starts later, and is omitted when that end falls before the agreement start. The other three include today only when today is inside the agreement and fully published; otherwise they end on the latest fully published day. "Yesterday" and "last month" stay the built-in presets and are not given the "last 7 days" end. A range that would cross two agreements cannot be submitted. Dates outside the window, including a previous month with no Agile import agreement, cannot be selected.
 
 **Rationale:** FR-012 and FR-019 are calendar half-hours, not the CET Agile pricing day. The SDK explanation notes that Agile rates are often published by 16:00 Europe/London and that a short list before then is normal. That is exactly the FR-019 refusal, not a prompt to invent slots.
 
@@ -95,35 +97,34 @@ A day fails FR-019 when any expected slot on that local date has no published st
 
 **Decision:** Follow FR-005 to FR-008 and [docs/explanation/calculation-defaults.md](../../docs/explanation/calculation-defaults.md). `TariffCharge.ValueIncVat` is pence. Displayed money is pounds sterling, including VAT, after the single penny rounding step. `MidpointRounding.ToEven` is the half-to-even mode.
 
-Daily chart values are the sum of unrounded half-hour charges for priced slots on that local date, converted to pounds for the axis. They are not penny-rounded per day. The headline energy cost remains the period sum rounded once. The chart caption says so.
+Each date's energy bar is the sum of unrounded half-hour charges for priced slots on that local date, converted to pounds. It is not penny-rounded. The headline energy cost remains the period sum rounded once. The view caption says so. Half-hour rates for the whole period are drawn as one small line per date (section 9), not as one chart of every charge.
 
-**Rationale:** Rounding each day to the penny would make the bars disagree with FR-006. A chart that looks like a second official total would mislead the customer (constitution II).
+**Rationale:** Rounding each day to the penny would make the bars disagree with FR-006. A bar that looks like a second official total would mislead the customer (constitution II).
 
 **Alternatives considered:**
 
-- Hiding the daily chart to avoid any second figure. Rejected: the user asked for graphs that match the report, and a caption plus unrounded daily sums keeps one official energy cost.
-- Plotting half-hourly charges for the whole period (up to about 17,600 points). Rejected: unreadable, and close to the price-pattern ranking deferred to R4.
+- Hiding the energy bars to avoid any second figure. Rejected: FR-022 requires one energy bar per date, and a caption plus unrounded daily sums keeps one official energy cost.
+- Plotting half-hourly charges for the whole period on one chart (up to about 17,600 points). Rejected: unreadable, and close to the price-pattern ranking deferred to R4. Per-date rate lines are a different picture and are required (section 9).
 
 ## 7. UI composition
 
 **Decision:** BlazorBlueprint **4.2.0** (`BlazorBlueprint.Components`, latest stable on 4 December 2026). Interactive Server. Components and data flow are in [contracts/ui-report.md](contracts/ui-report.md).
 
-Charts, and only these:
+The priced picture is the period unit-rate view in section 9. Summary figures stay in cards and include the unmatched half-hour count and unpriced consumption (FR-010). The report does not list each unmatched half-hour. Refusals and a run with no period total are alerts with no period unit-rate view.
 
-- `BbBarChart` of unrounded daily energy cost for a report that priced at least one half-hour.
-- `BbLineChart` (`CurveType.Step`) of the including-VAT unit rate for one customer-chosen local day in the range (default: the first day). Missing slots are breaks in the line, not zeroes.
-
-No pie, gauge, heatmap, map, or "cheapest / dearest slot" callout. No monthly or 16:00-19:00 split (FR-017). Summary figures stay in cards. Gaps stay in a table. Refusals are alerts with no cost charts.
+No pie, gauge, heatmap, map, or "cheapest / dearest slot" callout. No monthly or 16:00-19:00 split. No chart of unit rates for one chosen day (FR-017).
 
 A small consumer Tailwind build supplies layout classes (`grid`, spacing). Do not `@source` BlazorBlueprint. Library `bb:` utilities are not the page layout system.
 
-**Rationale:** The screen has to be readable for a customer (SC-006 usability goal) without becoming a dashboard of widgets. Each chart answers one question: how the energy cost sat across the dates, and what the published half-hourly rate did on a day they choose. Negative rates stay visible (user story 1, scenario 3) because the line can cross zero.
+**Rationale:** The screen has to be readable for a customer (SC-006 usability goal) without becoming a dashboard of widgets. The period view answers what the published half-hourly rate did on every date, beside that date's energy bar. Negative rates stay visible because the shared rate axis includes zero.
 
 **Alternatives considered:**
 
-- Text-only report. Rejected by the planning request.
-- Dual-axis price-and-consumption chart. Rejected: two units on one axis are easy to misread, and a third chart is more chrome than the slice needs. That day's priced kWh remains a figure beside the rate line.
-- `bUnit` UI tests. Rejected for this slice: no extra test package was requested. Calculation tests carry SC-002. The UI is checked with the quickstart.
+- Text-only report. Rejected: FR-022 requires the period view.
+- One step line and a day picker (`DayRateChart`). Superseded on 6 December 2026. FR-017 forbids unit rates for only one chosen day.
+- A table of each unmatched half-hour. Rejected by FR-010. The count and unpriced consumption are summary figures. Gaps in the rate lines are the half-hour picture.
+- Dual-axis price-and-consumption chart. Rejected: two units on one axis are easy to misread. The bar and the rate line stay separate, on the same row.
+- `bUnit` UI tests. Rejected for this slice: no extra test package was requested. Series tests carry the view rules. The UI is checked with the quickstart.
 
 ## 8. Packages recorded for implementation
 
@@ -138,3 +139,43 @@ The user explicitly asked for Aspire and BlazorBlueprint. Constitution I require
 | `Aspire.Hosting.Dotnet` | 17.0.1 |
 
 Keep Aspire SDK and `Aspire.Hosting.*` packages on the same release family. Do not install the obsolete Aspire workload.
+
+The 6 December 2026 spec update does not change the AppHost graph in [contracts/aspire-resources.md](contracts/aspire-resources.md). No new resource, parameter, or package.
+
+## 9. Period unit-rate view
+
+Supersedes the chosen-day chart described in earlier drafts of sections 6 and 7.
+
+**Decision:** When the report has a period total, show one row per Europe/London date in the range (FR-022, SC-009). Each row is a date label, one horizontal `BbBarChart` with a single bar, and one small `BbLineChart`. Both charts use `EnableAnimations="false"` and a height of about 40px. The line uses `CurveType.Step`, `ShowDots="false"`, and `StrokeWidth="1"`. Axis labels and the legend are hidden. A tooltip may show the rate or the day's pounds. There is no day selector.
+
+The series is built in `ReportChartSeries` from slots already classified for the energy cost. It does not multiply rates again. The bar is the sum of those slots' unrounded charges for that date, in pounds, including a zero bar when that sum is zero. A zero-energy period that still has a period total still shows the view.
+
+The line's X value is elapsed minutes from that date's Europe/London midnight instant to the slot start (`BbLine` `XDataKey`, `BbXAxis` `Type="AxisType.Value"`). A normal day uses 0 to 1440. A short clock-change day ends earlier. A long day extends to 1500 so the repeated hour does not stack two rates on one x. The shared X maximum is 1500 when the range contains a long day, otherwise 1440. Slots after the autumn fallback therefore sit 60 minutes further along than the same clock time on a normal day. That shift is the timeline of the day, not an unmatched gap.
+
+An unmatched expected slot is a point at its elapsed minute with a null rate. The line-chart doc states that a missing Y, when `XDataKey` is set, is a null entry and a break in the line, not a zero. A half-hour that did not occur is omitted. It is not given a null point. A negative rate is the negative pence value already on the slot.
+
+Every rate line shares one Y domain: minimum of 0 and the lowest priced rate in the period, maximum of 0 and the highest priced rate. The charts do not name those extremes. Every energy bar shares one value maximum of the largest absolute daily pounds in the period. When that maximum is 0, bars have zero length and the rate lines still show.
+
+The view is not rendered for a refusal, for unpublished rates, or when no half-hour is priced (no period total).
+
+**Rationale:** The clarification on 6 December 2026 replaced unit rates for one chosen day with one small line per date, lined up with that date's energy bar. Separate full-width charts cannot share a row. `XDataKey` is the documented break for a missing rate and keeps each slot on the time it occurred. No new chart package. The Aspire host is untouched.
+
+**Alternatives considered:**
+
+- Keep `DayRateChart` and a day picker. Rejected by FR-017 and FR-022.
+- One `BbBarChart` of every date plus one separate rate chart. Rejected: each line has to sit with its own bar.
+- One chart of about 17,600 half-hour points. Rejected in section 6 as unreadable.
+- A heatmap, or a cheapest or dearest callout. Rejected by FR-017.
+- A hand-drawn SVG line, or a CSS bar instead of `BbBarChart`. Rejected: both pictures stay BlazorBlueprint charts already used by the page.
+- Full-size charts, dots, and animation on every row. Rejected for a 366-day glance. Small static charts are enough.
+
+## 10. Gap summary
+
+**Decision:** The customer sees how many expected half-hours are unmatched and how much consumption was left unpriced (FR-010). Those two figures sit in `CostSummary`. Unpriced consumption can be 0.00 when the unmatched slots have no reading. The page does not render `UnmatchedIntervalTable`. Slot classification remains available to `ReportChartSeries` so the rate line can break. It is not a customer-facing list.
+
+**Rationale:** The 5 December 2026 clarification stopped the half-hour list. The period view still has to leave a gap where a half-hour was not priced.
+
+**Alternatives considered:**
+
+- Keep the gap table and add the count. Rejected by FR-010.
+- Drop slot detail from the calculator result entirely. Rejected: the line needs each slot's rate or lack of a rate, and that derivation stays unit-testable in the library.
