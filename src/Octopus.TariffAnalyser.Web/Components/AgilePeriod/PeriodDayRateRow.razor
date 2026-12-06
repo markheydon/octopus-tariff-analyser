@@ -1,0 +1,51 @@
+<div class="period-day-rate-row" data-slot="period-day-rate-row">
+    <div class="period-day-rate-label">@Row.Date.ToString("dd MMM yyyy")</div>
+    <div class="period-day-rate-charts">
+        <BbBarChart Data="@BarRows" Horizontal="true" Height="40px" EnableAnimations="false" Class="period-day-energy-bar">
+            <BbGrid Left="0" Right="0" Top="0" Bottom="0" ContainLabel="false" />
+            <BbXAxis Type="AxisType.Value" Min="0" Max="@EnergyAxisMax" Show="false" />
+            <BbYAxis Show="false" />
+            <BbChartTooltip />
+            <BbBar DataKey="pounds" Name="Energy (£)" />
+        </BbBarChart>
+        <BbLineChart Data="@RateRows" Height="40px" EnableAnimations="false" Class="period-day-rate-line">
+            <BbGrid Left="0" Right="0" Top="0" Bottom="0" ContainLabel="false" />
+            <BbXAxis Type="AxisType.Value" Min="0" Max="@SharedRateAxisMaximumMinutes" Show="false" />
+            <BbYAxis Min="@SharedRateMinimumPence" Max="@SharedRateMaximumPence" Show="false" />
+            <BbChartTooltip />
+            <BbLine
+                XDataKey="elapsed"
+                DataKey="rate"
+                Name="Unit rate (p/kWh)"
+                Curve="CurveType.Step"
+                ShowDots="false"
+                StrokeWidth="1" />
+        </BbLineChart>
+    </div>
+</div>
+
+@code {
+    [Parameter, EditorRequired]
+    public PeriodDayRateRowData Row { get; set; } = default!;
+
+    [Parameter]
+    public decimal SharedEnergyBarMaximumPounds { get; set; }
+
+    [Parameter]
+    public decimal SharedRateMinimumPence { get; set; }
+
+    [Parameter]
+    public decimal SharedRateMaximumPence { get; set; }
+
+    [Parameter]
+    public int SharedRateAxisMaximumMinutes { get; set; } = 1440;
+
+    private decimal EnergyAxisMax =>
+        SharedEnergyBarMaximumPounds <= 0 ? 1m : SharedEnergyBarMaximumPounds;
+
+    private IEnumerable<object> BarRows =>
+        [new { pounds = Row.UnroundedEnergyCostPounds }];
+
+    private IEnumerable<object> RateRows =>
+        Row.RatePoints.Select(p => new { elapsed = p.ElapsedMinutesFromMidnight, rate = p.UnitRateIncVatPence });
+}

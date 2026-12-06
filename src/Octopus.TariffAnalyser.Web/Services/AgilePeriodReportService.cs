@@ -93,92 +93,33 @@ public sealed class AgilePeriodReportService(IOctopusEnergyClient client)
     }
 
     /// <summary>
-    /// Builds date-picker constraints for a selectable import electricity meter.
+    /// Builds date-picker constraints from agreement dates on a selectable meter (no tariff-rate reads).
     /// </summary>
-    public async Task<AgilePeriodDatePickerContext?> LoadDatePickerContextAsync(
-        string accountNumber,
-        RequestFormMeter meter,
-        CancellationToken cancellationToken = default)
+    public AgilePeriodDatePickerContext? BuildDatePickerContext(RequestFormMeter meter)
     {
         if (!meter.Selectable || meter.IsExport)
         {
             return null;
         }
 
-        try
+        var importMeter = meter.ToImportMeter();
+        var bounds = AgilePeriodDateBounds.Build(importMeter);
+        var (minDate, maxDate) = bounds.ToPickerLimits();
+        var presets = BuildPresets(importMeter, bounds, minDate, maxDate);
+
+        return new AgilePeriodDatePickerContext
         {
-            var importMeter = meter.ToImportMeter();
-            var agileAgreements = AgilePeriodDateWindow.GetAgileImportAgreements(importMeter);
-            if (agileAgreements.Count == 0)
-            {
-                return null;
-            }
-
-            var scanStart = AgilePeriodDateWindow.GetEarliestAgileStart(importMeter)
-                ?? EuropeLondonCalendar.Today;
-            var scanEnd = AgilePeriodDateWindow.GetLatestAgileEnd(importMeter);
-            if (scanEnd > EuropeLondonCalendar.Today)
-            {
-                scanEnd = EuropeLondonCalendar.Today;
-            }
-
-            var periodFrom = AnalysisPeriod.RangeStartInstant(scanStart);
-            var periodTo = AnalysisPeriod.RangeEndExclusiveInstant(scanEnd);
-            var chargeRequest = new TariffChargeListRequest { PeriodFrom = periodFrom, PeriodTo = periodTo };
-
-            var ratesByTariff = new Dictionary<string, AgilePeriodDateWindow.TariffChargeSets>(StringComparer.Ordinal);
-            foreach (var agreement in agileAgreements.GroupBy(a => a.TariffCode).Select(g => g.First()))
-            {
-                var tariff = agreement.ParsedTariffCode ?? TariffCode.Parse(agreement.TariffCode);
-                var unitRates = await ToListAsync(
-                    client.TariffRates.ListStandardUnitRatesAsync(tariff, chargeRequest, cancellationToken),
-                    cancellationToken).ConfigureAwait(false);
-
-                var standing = await ToListAsync(
-                    client.TariffRates.ListStandingChargesAsync(tariff, chargeRequest, cancellationToken),
-                    cancellationToken).ConfigureAwait(false);
-
-                ratesByTariff[agreement.TariffCode] = new AgilePeriodDateWindow.TariffChargeSets(unitRates, standing);
-            }
-
-            var agreementDays = AgilePeriodDateWindow.BuildMergedAgreementDaysForScan(
-                importMeter,
-                scanStart,
-                scanEnd,
-                ratesByTariff);
-            var latestPublished = AgilePeriodDateWindow.GetLatestFullyPublishedEndDate(scanStart, agreementDays);
-            var (minDate, maxDate) = AgilePeriodDateWindow.GetSelectableBounds(importMeter, latestPublished);
-
-            bool IsDisabled(DateTime dateTime)
-            {
-                var date = DateOnly.FromDateTime(dateTime.Date);
-                if (date < minDate || date > maxDate)
-                {
-                    return true;
-                }
-
-                return !AgilePeriodDateWindow.IsWithinAnyAgileAgreement(importMeter, date);
-            }
-
-            var presets = BuildPresets(importMeter, latestPublished, minDate, maxDate);
-
-            return new AgilePeriodDatePickerContext
-            {
-                MinDate = minDate,
-                MaxDate = maxDate,
-                LatestFullyPublishedEnd = latestPublished,
-                IsDateDisabled = IsDisabled,
-                Presets = presets,
-            };
-        }
-        catch (Exception ex) when (IsApiFailure(ex))
-        {
-            return null;
-        }
+            BoundsKnown = bounds.Known,
+            MinDate = minDate,
+            MaxDate = maxDate,
+            IsDateDisabled = dateTime => bounds.IsDateDisabled(importMeter, dateTime),
+            Presets = presets,
+        };
     }
 
     /// <summary>
     /// Runs the period cost calculator for one resolved request.
+    /// Reads consumption, unit rates, and standing charges for the submitted range (FR-019 at run time).
     /// </summary>
     public async Task<AgilePeriodRunResult> RunReportAsync(
         AnalysisRequest request,
@@ -270,7 +211,7 @@ public sealed class AgilePeriodReportService(IOctopusEnergyClient client)
 
     private static List<DateRangeQuickPick> BuildPresets(
         ImportMeter meter,
-        DateOnly? latestPublished,
+        AgilePeriodDateBounds bounds,
         DateOnly minDate,
         DateOnly maxDate)
     {
@@ -279,17 +220,20 @@ public sealed class AgilePeriodReportService(IOctopusEnergyClient client)
         AddPresetIfWithinSingleAgreement(
             presets,
             meter,
+            bounds,
             minDate,
             maxDate,
             "Yesterday",
             yesterday,
             yesterday);
 
-        if (AgilePeriodDateWindow.TryBuildLastSevenDaysRange(minDate, maxDate, latestPublished) is { } lastSeven)
+        var agreementMax = bounds.Known ? bounds.MaxDate : null;
+        if (AgilePeriodDateWindow.TryBuildLastSevenDaysRange(minDate, agreementMax) is { } lastSeven)
         {
             AddPresetIfWithinSingleAgreement(
                 presets,
                 meter,
+                bounds,
                 minDate,
                 maxDate,
                 "Last 7 days",
@@ -297,10 +241,11 @@ public sealed class AgilePeriodReportService(IOctopusEnergyClient client)
                 lastSeven.End);
         }
 
-        var presetEnd = AgilePeriodDateWindow.GetPresetEndIncludingTodayWhenPublished(meter, latestPublished);
+        var presetEnd = AgilePeriodDateWindow.GetPresetEndIncludingTodayWhenAllowed(meter, bounds);
         AddPresetIfWithinSingleAgreement(
             presets,
             meter,
+            bounds,
             minDate,
             maxDate,
             "Last 30 days",
@@ -314,7 +259,7 @@ public sealed class AgilePeriodReportService(IOctopusEnergyClient client)
             monthStart = minDate;
         }
 
-        AddPresetIfWithinSingleAgreement(presets, meter, minDate, maxDate, "This month", monthStart, presetEnd);
+        AddPresetIfWithinSingleAgreement(presets, meter, bounds, minDate, maxDate, "This month", monthStart, presetEnd);
 
         var yearStart = new DateOnly(today.Year, 1, 1);
         if (yearStart < minDate)
@@ -322,7 +267,7 @@ public sealed class AgilePeriodReportService(IOctopusEnergyClient client)
             yearStart = minDate;
         }
 
-        AddPresetIfWithinSingleAgreement(presets, meter, minDate, maxDate, "This year", yearStart, presetEnd);
+        AddPresetIfWithinSingleAgreement(presets, meter, bounds, minDate, maxDate, "This year", yearStart, presetEnd);
 
         var previousMonth = today.AddMonths(-1);
         var lastMonthStart = new DateOnly(previousMonth.Year, previousMonth.Month, 1);
@@ -330,6 +275,7 @@ public sealed class AgilePeriodReportService(IOctopusEnergyClient client)
         AddPresetIfWithinSingleAgreement(
             presets,
             meter,
+            bounds,
             minDate,
             maxDate,
             "Last month",
@@ -342,12 +288,24 @@ public sealed class AgilePeriodReportService(IOctopusEnergyClient client)
     private static void AddPresetIfWithinSingleAgreement(
         List<DateRangeQuickPick> presets,
         ImportMeter meter,
+        AgilePeriodDateBounds bounds,
         DateOnly minDate,
         DateOnly maxDate,
         string label,
         DateOnly nominalStart,
         DateOnly nominalEnd)
     {
+        if (!bounds.Known)
+        {
+            if (nominalEnd < nominalStart)
+            {
+                return;
+            }
+
+            presets.Add(DateRangeQuickPick.Custom(label, () => ToDateRange((nominalStart, nominalEnd))));
+            return;
+        }
+
         if (AgilePeriodDateWindow.TryClampRangeToSingleAgreement(meter, nominalStart, nominalEnd, minDate, maxDate)
             is not { } clamped)
         {

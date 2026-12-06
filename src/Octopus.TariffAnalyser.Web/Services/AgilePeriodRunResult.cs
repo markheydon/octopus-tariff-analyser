@@ -19,7 +19,7 @@ public sealed class AgilePeriodRunResult
     public IReadOnlyList<HalfHourSlot> Slots { get; init; } = [];
 
     /// <summary>
-    /// Daily unrounded energy bars when at least one slot priced.
+    /// Period unit-rate rows when the report has a period total.
     /// </summary>
-    public IReadOnlyList<DailyEnergyBarPoint> DailyBars { get; init; } = [];
+    public PeriodUnitRateViewModel? PeriodUnitRateView { get; init; }
 }

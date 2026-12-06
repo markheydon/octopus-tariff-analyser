@@ -19,8 +19,8 @@ AgilePeriodPage                         page, owns the run
 
 | Component | Action | State it owns | Role |
 | --- | --- | --- | --- |
-| `AgilePeriodPage` | Revise | Account list, selected account, meter list, selected meter, date range, report, loading and error | Load choices, call the application service, lay out the outcome. No selected chart day. |
-| `ReportRequestForm` | Revise | Draft edits only until submit | Accounts and meters the customer can see. Presets and dates follow FR-021. |
+| `AgilePeriodPage` | Revise | Account list, selected account, meter list, selected meter, date range, report, loading and error | Paint the form before any Octopus read. Then load choices. Build date bounds from the chosen meter's agreements. Call the application service for unit rates, standing charges, and consumption only when the customer runs the report. No selected chart day. |
+| `ReportRequestForm` | Revise | Draft edits only until submit | Accounts and meters the customer can see. Once a selectable meter is chosen, the date control offers days from that meter's agreement dates, or any whole dates when those dates are not known within 3 seconds. It does not wait for a half-hour rate catalogue (FR-021, FR-023). |
 | `ReportRunProgress` | Keep | None | `BbSpinner` plus title and detail while meters load or the report runs |
 | `RefusalAlert` | Keep | None | Show a refusal or API failure |
 | `CostSummary` | Revise | None | Historical label, VAT basis, coverage, the money figures, unmatched count, unpriced consumption |
@@ -38,24 +38,29 @@ Shared chrome in the layout, same interactive scope: `BbPortalHost`, `BbToastPro
 
 ```text
 AgilePeriodPage
-  ├─ accounts, meters, range ──► ReportRequestForm
-  │     EventCallback submit / selection ──► page reloads meters or runs the report
+  first render (no Octopus call)
+  then accounts, and meters when one account is selectable ──► ReportRequestForm
+  │     selection ──► page reloads meters only; it does not read tariff rates
+  │     meter chosen ──► date bounds from agreements already on that meter
+  │     submit ──► consumption, unit rates, standing charges, calculator
   ├─ refusal ──► RefusalAlert
   ├─ report ──► CostSummary ──► SummaryFigure
   └─ period unit-rate rows ──► PeriodUnitRateView ──► PeriodDayRateRow
 ```
 
-The view raises no callback. It does not change the range or re-price.
+The view raises no callback. It does not change the range or re-price. Choosing a meter rebuilds date bounds locally. It does not read tariff rates. Submitting is the only callback that reads unit rates and standing charges.
 
 ## What the customer sees
 
 ### Request
 
-- Every loadable account is shown. An account that has never had an Agile import agreement is visible and disabled. If several accounts can be selected, a `BbSelect` lists them with optional property address hints (`SupplyLabels`) and nothing is pre-selected. If exactly one can, it is selected on page load. If none can, the page explains that no Agile import agreement is available and does not run a report.
-- Every meter on the selected account is shown, including gas and export. A meter that has never had an Agile import agreement is visible and disabled. A meter whose Agile import agreement has ended stays selectable. When more than one meter is listed, the label adds electricity or gas when that fuel is known. If several meters can be selected, nothing is pre-selected. If exactly one can, it is selected when meters finish loading.
-- `BbDateRangePicker` for inclusive Europe/London dates. `MinDate`, `MaxDate`, and `DisabledDates` allow only days inside one Agile import agreement on the chosen meter, on or before the latest fully published day. Missing readings do not disable a day. Presets are `DateRangeQuickPick` values from [research.md](../research.md): custom "Last 7 days" ending on the earlier of yesterday and the latest fully published day; custom "Last 30 days", "This month", and "This year" that include today only when it is fully published; built-in "Yesterday" and "Last month" without that yesterday cap. "Last 7 days" is omitted when its end falls before the agreement start. A range that crosses two agreements cannot be submitted. The submit button stays disabled until the range is valid and a selectable account and meter are resolved.
-- While meters load or a report runs, `ReportRunProgress` appears below the form and the previous report is cleared so a stale total cannot be read as the new one. The submit button shows a small spinner and "Running report…" during a run.
-- Initial page load uses a skeleton card until account discovery completes.
+- Every loadable account is shown. An account that has never had an Agile import agreement is visible and disabled. If several accounts can be selected, a `BbSelect` lists them with optional property address hints (`SupplyLabels`) and nothing is pre-selected. If exactly one can, it is selected after the account list has loaded, and that selection does not read unit rates or standing charges. If none can, the page explains that no Agile import agreement is available and does not run a report.
+- Every meter on the selected account is shown, including gas and export. A meter that has never had an Agile import agreement is visible and disabled. A meter whose Agile import agreement has ended stays selectable. When more than one meter is listed, the label adds electricity or gas when that fuel is known. If several meters can be selected, nothing is pre-selected. If exactly one can, it is selected when meters finish loading, and that selection does not read unit rates or standing charges.
+- Until a selectable meter is chosen, the date control is disabled and offers no day and no preset.
+- When a selectable meter is chosen, the form mounts `BbDateRangePicker` at once. There is no "Choose dates" button and no unit-rate read. If agreement dates are already on that meter, `MinDate`, `MaxDate`, and `DisabledDates` allow only days inside one Agile import agreement. An open-ended agreement has no max date. A day inside the agreement stays selectable when readings are missing or rates are unpublished. A range that crosses two agreements is not kept. If those dates are not known within 3 seconds, the picker has no agreement min, max, or disabled dates, and any whole dates can be selected. The control does not download the half-hour rate catalogue and does not show "published unit rates are loading".
+- Presets are `DateRangeQuickPick` values from [research.md](../research.md) section 5: custom "Last 7 days" ending on yesterday; custom "Last 30 days", "This month", and "This year" that include today when today lies in a known agreement or when no bounds are known; built-in "Yesterday" and "Last month" without the "last 7 days" end. "Last 7 days" is omitted when yesterday falls before a known agreement start. A known window clips the other presets. None of them is moved to a latest fully published day. The submit button stays disabled until the range is one the control accepted and a selectable account and meter are resolved. Changing account or meter rebuilds bounds from the new meter and does not read rates.
+- The form is visible before account discovery finishes. While accounts and meters are checked, the page stays visible and `ReportRunProgress` shows a loading message. Account and meter lists fill in afterwards. If exactly one account or meter can be selected, it is selected then. That selection does not read unit rates or standing charges.
+- While a report runs, `ReportRunProgress` appears below the form and the previous report is cleared so a stale total cannot be read as the new one. The submit button shows a small spinner and "Running report…" during a run.
 - The API key is never an input and never appears in the markup.
 
 ### Complete or incomplete report

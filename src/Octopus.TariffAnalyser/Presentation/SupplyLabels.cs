@@ -37,20 +37,27 @@ public static class SupplyLabels
         ArgumentException.ThrowIfNullOrWhiteSpace(accountNumber);
         return string.IsNullOrWhiteSpace(propertySummary)
             ? accountNumber
-            : $"{accountNumber} — {propertySummary}";
+            : $"{accountNumber} - {propertySummary}";
     }
 
     /// <summary>
-    /// Meter picker label: serial and MPAN with optional property hint.
+    /// Meter picker label: serial and point identifier with optional fuel and property hint.
     /// </summary>
-    public static string FormatMeterChoice(string mpan, string serialNumber, string? propertySummary)
+    public static string FormatMeterChoice(
+        string pointIdentifier,
+        string serialNumber,
+        string? fuelLabel,
+        string? propertySummary,
+        bool showFuelLabel)
     {
-        ArgumentException.ThrowIfNullOrWhiteSpace(mpan);
+        ArgumentException.ThrowIfNullOrWhiteSpace(pointIdentifier);
         ArgumentException.ThrowIfNullOrWhiteSpace(serialNumber);
 
-        var core = $"{serialNumber} ({mpan})";
+        var core = showFuelLabel && !string.IsNullOrWhiteSpace(fuelLabel)
+            ? $"{serialNumber} ({pointIdentifier}) - {fuelLabel}"
+            : $"{serialNumber} ({pointIdentifier})";
         return string.IsNullOrWhiteSpace(propertySummary)
             ? core
-            : $"{core} — {propertySummary}";
+            : $"{core} - {propertySummary}";
     }
 }

@@ -10,13 +10,12 @@ namespace Octopus.TariffAnalyser.Tests.Pricing;
 public sealed class AgilePeriodDateWindowTests
 {
     [Fact]
-    public void TryBuildLastSevenDaysRange_EndsOnYesterdayWhenPublishedThroughToday()
+    public void TryBuildLastSevenDaysRange_EndsOnYesterday()
     {
         var agreementStart = EuropeLondonCalendar.Today.AddYears(-2);
-        var agreementMax = EuropeLondonCalendar.Today.AddYears(1);
-        var latestPublished = EuropeLondonCalendar.Today;
+        DateOnly? agreementMax = EuropeLondonCalendar.Today.AddYears(1);
 
-        var range = AgilePeriodDateWindow.TryBuildLastSevenDaysRange(agreementStart, agreementMax, latestPublished);
+        var range = AgilePeriodDateWindow.TryBuildLastSevenDaysRange(agreementStart, agreementMax);
 
         Assert.NotNull(range);
         Assert.Equal(EuropeLondonCalendar.Yesterday, range.Value.End);
@@ -24,26 +23,12 @@ public sealed class AgilePeriodDateWindowTests
     }
 
     [Fact]
-    public void TryBuildLastSevenDaysRange_TrimsWhenLatestPublishedBeforeYesterday()
-    {
-        var agreementStart = EuropeLondonCalendar.Today.AddYears(-2);
-        var agreementMax = EuropeLondonCalendar.Today.AddYears(1);
-        var latestPublished = EuropeLondonCalendar.Today.AddDays(-3);
-
-        var range = AgilePeriodDateWindow.TryBuildLastSevenDaysRange(agreementStart, agreementMax, latestPublished);
-
-        Assert.NotNull(range);
-        Assert.Equal(latestPublished, range.Value.End);
-    }
-
-    [Fact]
-    public void TryBuildLastSevenDaysRange_ReturnsNullWhenEndBeforeAgreementStart()
+    public void TryBuildLastSevenDaysRange_ReturnsNullWhenYesterdayBeforeAgreementStart()
     {
         var agreementStart = EuropeLondonCalendar.Today;
-        var agreementMax = EuropeLondonCalendar.Today.AddDays(30);
-        DateOnly? latestPublished = EuropeLondonCalendar.Today.AddDays(-2);
+        DateOnly? agreementMax = EuropeLondonCalendar.Today.AddDays(30);
 
-        var range = AgilePeriodDateWindow.TryBuildLastSevenDaysRange(agreementStart, agreementMax, latestPublished);
+        var range = AgilePeriodDateWindow.TryBuildLastSevenDaysRange(agreementStart, agreementMax);
 
         Assert.Null(range);
     }
@@ -52,10 +37,9 @@ public sealed class AgilePeriodDateWindowTests
     public void TryBuildLastSevenDaysRange_ShortensStartAtAgreementStart()
     {
         var agreementStart = EuropeLondonCalendar.Yesterday.AddDays(-2);
-        var agreementMax = EuropeLondonCalendar.Today.AddDays(30);
-        var latestPublished = EuropeLondonCalendar.Today;
+        DateOnly? agreementMax = EuropeLondonCalendar.Today.AddDays(30);
 
-        var range = AgilePeriodDateWindow.TryBuildLastSevenDaysRange(agreementStart, agreementMax, latestPublished);
+        var range = AgilePeriodDateWindow.TryBuildLastSevenDaysRange(agreementStart, agreementMax);
 
         Assert.NotNull(range);
         Assert.Equal(agreementStart, range.Value.Start);
@@ -99,14 +83,36 @@ public sealed class AgilePeriodDateWindowTests
     }
 
     [Fact]
-    public void GetPresetEndIncludingTodayWhenPublished_UsesTodayWhenFullyPublished()
+    public void GetPresetEndIncludingTodayWhenAllowed_UsesTodayForOpenEndedAgreement()
     {
-        var meter = MeterWithAgileThrough(EuropeLondonCalendar.Today);
-        var latestPublished = EuropeLondonCalendar.Today;
+        var meter = MeterWithOpenAgile();
+        var bounds = AgilePeriodDateBounds.Build(meter);
 
-        var end = AgilePeriodDateWindow.GetPresetEndIncludingTodayWhenPublished(meter, latestPublished);
+        var end = AgilePeriodDateWindow.GetPresetEndIncludingTodayWhenAllowed(meter, bounds);
 
         Assert.Equal(EuropeLondonCalendar.Today, end);
+    }
+
+    [Fact]
+    public void GetPresetEndIncludingTodayWhenAllowed_UsesTodayWhenBoundsNotKnown()
+    {
+        var meter = new ImportMeter("123", "SERIAL", []);
+        var bounds = AgilePeriodDateBounds.Build(meter);
+
+        var end = AgilePeriodDateWindow.GetPresetEndIncludingTodayWhenAllowed(meter, bounds);
+
+        Assert.False(bounds.Known);
+        Assert.Equal(EuropeLondonCalendar.Today, end);
+    }
+
+    [Fact]
+    public void GetSelectableBounds_DoesNotCapOpenEndedAgreementOnToday()
+    {
+        var meter = MeterWithOpenAgile();
+
+        var (_, max) = AgilePeriodDateWindow.GetSelectableBounds(meter);
+
+        Assert.True(max > EuropeLondonCalendar.Today);
     }
 
     [Fact]
@@ -167,17 +173,33 @@ public sealed class AgilePeriodDateWindowTests
     }
 
     [Fact]
-    public void GetPresetEndIncludingTodayWhenPublished_UsesLatestPublishedWhenTodayNotPublished()
+    public void AgilePeriodDateBounds_DisablesDatesOutsideAgreementsButNotInside()
     {
-        var meter = MeterWithAgileThrough(EuropeLondonCalendar.Today);
-        var latestPublished = EuropeLondonCalendar.Today.AddDays(-1);
+        var firstCode = TariffCode.Parse("E-1R-AGILE-FLEX-22-11-25-C");
+        var gapDay = new DateOnly(2024, 6, 14);
+        var secondStart = new DateOnly(2024, 6, 16);
+        var agreements = new[]
+        {
+            new MeterAgreement(
+                firstCode.ToString(),
+                firstCode,
+                AnalysisPeriod.RangeStartInstant(gapDay.AddDays(-5)),
+                AnalysisPeriod.RangeEndExclusiveInstant(gapDay.AddDays(-1))),
+            new MeterAgreement(
+                firstCode.ToString(),
+                firstCode,
+                AnalysisPeriod.RangeStartInstant(secondStart),
+                null),
+        };
+        var meter = new ImportMeter("123", "SERIAL", agreements);
+        var bounds = AgilePeriodDateBounds.Build(meter);
 
-        var end = AgilePeriodDateWindow.GetPresetEndIncludingTodayWhenPublished(meter, latestPublished);
-
-        Assert.Equal(latestPublished, end);
+        Assert.True(bounds.Known);
+        Assert.True(bounds.IsDateDisabled(meter, gapDay.ToDateTime(TimeOnly.MinValue)));
+        Assert.False(bounds.IsDateDisabled(meter, secondStart.ToDateTime(TimeOnly.MinValue)));
     }
 
-    private static ImportMeter MeterWithAgileThrough(DateOnly agreementEnd)
+    private static ImportMeter MeterWithOpenAgile()
     {
         var agileCode = TariffCode.Parse("E-1R-AGILE-FLEX-22-11-25-C");
         var start = EuropeLondonCalendar.Today.AddYears(-1);
@@ -185,7 +207,7 @@ public sealed class AgilePeriodDateWindowTests
             agileCode.ToString(),
             agileCode,
             AnalysisPeriod.RangeStartInstant(start),
-            AnalysisPeriod.RangeEndExclusiveInstant(agreementEnd));
+            null);
         return new ImportMeter("123", "SERIAL", [agreement]);
     }
 }

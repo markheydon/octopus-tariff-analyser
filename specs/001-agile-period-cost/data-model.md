@@ -32,8 +32,8 @@ Transitions (handled on the page before `RunReportAsync`, not as calculator outc
 
 - Zero loadable accounts → refusal `NoAccounts`. No meter call.
 - Loadable accounts, none of which has ever had an Agile import agreement → accounts stay visible, none can be selected, the page explains that, and no report runs.
-- Exactly one selectable account → selected automatically on page load.
-- More than one selectable account → `BbSelect` until the customer picks one. No automatic pick. Changing account clears the meter choice and reloads meters.
+- Exactly one selectable account → selected automatically after the account list has loaded. That selection does not read unit rates or standing charges.
+- More than one selectable account → `BbSelect` until the customer picks one. No automatic pick. Changing account clears the meter choice and reloads meters. It does not read unit rates or standing charges.
 
 ## Meter on the request form
 
@@ -51,8 +51,8 @@ Derived from `Accounts.GetAsync`. Every meter the account payload exposes is lis
 Transitions (FR-015, on the page before pricing):
 
 - No selectable meter → the meters stay visible, the page explains that no Agile import agreement is available, and no report runs.
-- Exactly one selectable meter → selected automatically when meters load.
-- More than one selectable meter → meter `BbSelect`; none is selected automatically; submit stays disabled until the customer chooses one.
+- Exactly one selectable meter → selected automatically when meters load. That selection does not read unit rates or standing charges. The date control then uses the agreement dates already on that meter (see Date bounds).
+- More than one selectable meter → meter `BbSelect`; none is selected automatically; submit stays disabled until the customer chooses one. Choosing a meter does not read unit rates or standing charges. The date control then uses the agreement dates already on the chosen meter.
 
 Bills, payments, and other contact channels on the account payload are not read or rendered.
 
@@ -166,6 +166,23 @@ No period total, no energy cost presented as the cost of the period, no standing
 
 Negative energy cost is valid. The period total may be below the standing charge.
 
+## Date bounds
+
+Not stored. Built when a selectable meter is chosen, from the Agile import agreements already on that meter. No `TariffRates` call. See [research.md](research.md) sections 5 and 11.
+
+| Field | Rules |
+| --- | --- |
+| Known | True when at least one Agile import agreement on the meter has a `ValidFrom` the account payload supplied. `ValidTo` null means the agreement is open-ended. |
+| Min date | When known: the earliest Agile agreement start, as a Europe/London date. When not known: no minimum. |
+| Max date | When known and every Agile agreement has a `ValidTo`: the latest of those ends. When any agreement is open-ended, or bounds are not known: no maximum. Do not cap on today or on a latest published day. |
+| Disabled dates | When known: any date that sits in none of the Agile agreements. When not known: none. |
+| Single agreement | When known, a selected range must lie wholly inside one agreement. A range that starts in one and ends in another is not kept. When not known, the control allows it and the report run refuses it (`MultipleAgreements`). |
+| Not known in time | If agreement dates are absent, or a non-catalogue Octopus call already in flight has not returned them within 3 seconds, `Known` is false and any whole Europe/London dates can be selected. Do not start the half-hour catalogue to make `Known` true. |
+
+Presets are derived from these bounds and from today in Europe/London. "Last 7 days" ends on yesterday and never includes today. It is shortened to a known agreement start, and it is omitted when yesterday is before that start. "Last 30 days", "this month", and "this year" include today when today is inside a known agreement or when bounds are not known, and they are clipped to a known window. They are not moved to a latest fully published day. "Yesterday" and "last month" keep their own ends. A preset that would fall outside a known window is not offered.
+
+`RatesComplete` and the latest fully published end date are not fields of date bounds. They are decided when the report runs (FR-019).
+
 ## Presentation series
 
 Not a second cost model. Built in `ReportChartSeries` from slots already on a `Complete` or `Incomplete` report. The builder reads `UnitRateIncVatPence` and the unrounded slot charge. It does not price the period again.
@@ -183,3 +200,18 @@ One `PeriodDayRateRow` per local date from start through end:
 Shared scales, not callouts: rate Y includes 0 and every priced rate in the period; energy value axis uses the largest absolute daily pounds. The view does not name a cheapest or dearest slot or day, does not average the dates into one rate, and does not add a monthly or peak total (FR-017, FR-022).
 
 There is no selected day. The view has no control, and it does not re-price the report.
+
+## Read schedule
+
+Not stored. The page enforces this order for one visit (FR-023). Account access stays configuration for the run.
+
+| Step | What is read | What is not read |
+| --- | --- | --- |
+| First render | Nothing from Octopus. The form shell is visible. | Accounts, meters, unit rates, standing charges, consumption. |
+| After that render | Account list: viewer account numbers, then each loadable account (meters, agreement product and dates, picker labels, fuel when available). Selectability comes from those agreements. | `TariffRates`, consumption. |
+| Exactly one selectable account | Meters on that account, same account payload. | Unit rates, standing charges, consumption. |
+| Automatic or manual meter selection | Nothing from Octopus. Date bounds are built from the agreements already on that meter. | Unit rates, standing charges, consumption, and the half-hour rate catalogue. |
+| Customer opens the date control | Nothing further. Bounds and presets are the Date bounds for the meter already chosen. | Unit rates, standing charges, consumption. The picker does not wait for a rate catalogue. |
+| Customer runs the report | Consumption, standard unit rates, and standing charges for the submitted range, then the calculator. This is the first `TariffRates` read. `RatesComplete` is decided here. | Bills, payments, gas consumption, and export consumption. |
+
+Changing account or meter rebuilds date bounds from the new meter's agreements. It does not read unit rates. The report run still reads rates for the submitted range, so an unpublished day the control allowed is refused under FR-019.

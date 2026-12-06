@@ -41,6 +41,11 @@ public sealed class PeriodCostReport
     public decimal UnpricedConsumptionKwh { get; init; }
 
     /// <summary>
+    /// How many expected half-hours are unmatched (FR-010); not a list of those intervals.
+    /// </summary>
+    public int UnmatchedCount { get; init; }
+
+    /// <summary>
     /// Energy cost in pounds after one half-to-even rounding to the penny.
     /// </summary>
     public decimal? EnergyCostPounds { get; init; }

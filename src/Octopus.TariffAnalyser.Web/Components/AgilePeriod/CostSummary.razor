@@ -3,6 +3,17 @@
     return;
 }
 
+@if (Report.Outcome == ReportOutcome.NoPricedHalfHour)
+{
+    <BbCard Class="p-6 report-grid">
+        <div class="summary-grid report-grid">
+            <SummaryFigure Label="Unmatched half-hours" Value="@Report.UnmatchedCount.ToString()" />
+            <SummaryFigure Label="Unpriced consumption" Value="@($"{Report.UnpricedConsumptionKwh:0.00} kWh")" />
+        </div>
+    </BbCard>
+    return;
+}
+
 <BbCard Class="p-6 report-grid">
     <div>
         <BbBadge Variant="BadgeVariant.Outline">@Report.Label</BbBadge>
@@ -33,8 +44,9 @@
         <SummaryFigure
             Label="Effective average unit rate"
             Value="@FormatRate(Report.EffectiveAverageUnitRatePencePerKwh, Report.PricedConsumptionKwh)" />
-        @if (Report.UnpricedConsumptionKwh > 0)
+        @if (Report.UnmatchedCount > 0)
         {
+            <SummaryFigure Label="Unmatched half-hours" Value="@Report.UnmatchedCount.ToString()" />
             <SummaryFigure Label="Unpriced consumption" Value="@($"{Report.UnpricedConsumptionKwh:0.00} kWh")" />
         }
     </div>

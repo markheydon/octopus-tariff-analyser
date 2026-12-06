@@ -1,0 +1,28 @@
+@if (View is null || View.Rows.Count == 0)
+{
+    return;
+}
+
+<BbCard Class="p-4" data-slot="period-unit-rate-view">
+    <h2 class="text-lg font-semibold mb-2">Period unit rates</h2>
+    <p class="text-sm text-muted-foreground mb-4">
+        Each bar is that date's unrounded half-hour energy charges in pounds. The energy cost above is the period sum rounded once.
+        Rates are the including-VAT pence per kWh already used. Gaps are unmatched half-hours, not zero.
+    </p>
+    <div class="period-unit-rate-rows">
+        @foreach (var row in View.Rows)
+        {
+            <PeriodDayRateRow
+                Row="@row"
+                SharedEnergyBarMaximumPounds="@View.SharedEnergyBarMaximumPounds"
+                SharedRateMinimumPence="@View.SharedRateMinimumPence"
+                SharedRateMaximumPence="@View.SharedRateMaximumPence"
+                SharedRateAxisMaximumMinutes="@View.SharedRateAxisMaximumMinutes" />
+        }
+    </div>
+</BbCard>
+
+@code {
+    [Parameter]
+    public PeriodUnitRateViewModel? View { get; set; }
+}

@@ -102,3 +102,32 @@ body {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }
+
+.period-unit-rate-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.period-day-rate-row {
+  display: grid;
+  gap: 0.5rem;
+  align-items: center;
+}
+
+@media (min-width: 768px) {
+  .period-day-rate-row {
+    grid-template-columns: 7rem 1fr;
+  }
+}
+
+.period-day-rate-label {
+  font-size: 0.875rem;
+  font-weight: 500;
+}
+
+.period-day-rate-charts {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}

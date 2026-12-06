@@ -45,6 +45,7 @@ The web project must not contain the key in `appsettings.json` or in source.
 ## Runtime rules
 
 - The page does not construct an Octopus client from a hand-written base URL or key. It uses the DI client from `AddOctopusEnergyClient`.
+- The AppHost does not decide when tariff rates are read. The page reads unit rates and standing charges only when the customer runs the report ([research.md](../research.md) section 11). The date control uses agreement dates from the account payload and does not download the half-hour catalogue.
 - Logs and the report must not echo the API key.
 - AppHost resource modelling is not unit-tested.
 

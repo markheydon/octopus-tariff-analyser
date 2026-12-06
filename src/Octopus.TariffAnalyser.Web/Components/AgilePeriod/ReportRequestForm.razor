@@ -48,7 +48,7 @@
 
         <div class="report-form-field">
             <label class="report-form-label">Date range</label>
-            @if (DatePickerContext is not null)
+            @if (ResolvedMeter is { Selectable: true } && DatePickerContext is not null)
             {
                 <BbDateRangePicker
                     @bind-Value="DateRange"
@@ -62,7 +62,9 @@
             }
             else
             {
-                <BbDateRangePicker @bind-Value="DateRange" Disabled="true" Class="w-full" />
+                <BbDateRangePicker
+                    Disabled="true"
+                    Class="w-full" />
             }
         </div>
 
@@ -116,6 +118,7 @@
     private DateRange? DateRange { get; set; }
     private string? SelectedAccountValue { get; set; }
     private string? SelectedMeterValue { get; set; }
+    private AgilePeriodDatePickerContext? _previousDatePickerContext;
 
     private bool CanSubmit =>
         !string.IsNullOrWhiteSpace(ResolvedAccount)
@@ -155,6 +158,12 @@
             SelectedMeterValue = MeterKey(SelectedMeter);
         }
 
+        if (DatePickerContext is null && _previousDatePickerContext is not null)
+        {
+            DateRange = null;
+        }
+
+        _previousDatePickerContext = DatePickerContext;
         SanitizeDateRange();
     }
 
@@ -166,6 +175,11 @@
         }
 
         if (RangeIsValid(range))
+        {
+            return;
+        }
+
+        if (!DatePickerContext.BoundsKnown)
         {
             return;
         }
@@ -234,6 +248,16 @@
 
         var start = DateOnly.FromDateTime(range.Start.Date);
         var end = DateOnly.FromDateTime(range.End.Date);
+        if (end < start)
+        {
+            return false;
+        }
+
+        if (!DatePickerContext.BoundsKnown)
+        {
+            return true;
+        }
+
         if (start < DatePickerContext.MinDate || end > DatePickerContext.MaxDate)
         {
             return false;

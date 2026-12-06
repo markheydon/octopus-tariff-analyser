@@ -92,23 +92,12 @@ public static class AgilePeriodDateWindow
     }
 
     /// <summary>
-    /// Computes inclusive min and max selectable dates for one Agile meter, trimmed by latest published day.
+    /// Computes inclusive min and max selectable dates for one Agile meter from agreement bounds only.
     /// </summary>
-    public static (DateOnly MinDate, DateOnly MaxDate) GetSelectableBounds(
-        ImportMeter meter,
-        DateOnly? latestFullyPublishedEnd)
+    public static (DateOnly MinDate, DateOnly MaxDate) GetSelectableBounds(ImportMeter meter)
     {
-        var min = GetEarliestAgileStart(meter) ?? EuropeLondonCalendar.Today;
-        var agreementMax = GetLatestAgileEnd(meter);
-        var max = latestFullyPublishedEnd is { } published
-            ? (published < agreementMax ? published : agreementMax)
-            : agreementMax;
-        if (max < min)
-        {
-            max = min;
-        }
-
-        return (min, max);
+        var bounds = AgilePeriodDateBounds.Build(meter);
+        return bounds.ToPickerLimits();
     }
 
     /// <summary>
@@ -215,21 +204,12 @@ public static class AgilePeriodDateWindow
     }
 
     /// <summary>
-    /// End date for the custom "Last 7 days" preset: earlier of yesterday and latest published, at least agreement start.
+    /// End date for the custom "Last 7 days" preset: yesterday when it is on or after agreement start.
     /// </summary>
-    public static DateOnly? GetLastSevenDaysPresetEnd(
-        DateOnly agreementStart,
-        DateOnly? latestFullyPublishedEnd)
+    public static DateOnly? GetLastSevenDaysPresetEnd(DateOnly agreementStart)
     {
-        var cap = latestFullyPublishedEnd is { } published && published < EuropeLondonCalendar.Yesterday
-            ? published
-            : EuropeLondonCalendar.Yesterday;
-        if (cap < agreementStart)
-        {
-            return null;
-        }
-
-        return cap;
+        var end = EuropeLondonCalendar.Yesterday;
+        return end < agreementStart ? null : end;
     }
 
     /// <summary>
@@ -237,16 +217,15 @@ public static class AgilePeriodDateWindow
     /// </summary>
     public static (DateOnly Start, DateOnly End)? TryBuildLastSevenDaysRange(
         DateOnly agreementStart,
-        DateOnly agreementMax,
-        DateOnly? latestFullyPublishedEnd)
+        DateOnly? agreementMax)
     {
-        var end = GetLastSevenDaysPresetEnd(agreementStart, latestFullyPublishedEnd);
+        var end = GetLastSevenDaysPresetEnd(agreementStart);
         if (end is null)
         {
             return null;
         }
 
-        var cappedEnd = end.Value > agreementMax ? agreementMax : end.Value;
+        var cappedEnd = agreementMax is { } max && end.Value > max ? max : end.Value;
         var start = cappedEnd.AddDays(-6);
         if (start < agreementStart)
         {
@@ -257,23 +236,28 @@ public static class AgilePeriodDateWindow
     }
 
     /// <summary>
-    /// End date for presets that may include today when today is inside the agreement and fully published.
+    /// End date for presets that may include today when allowed by agreement bounds.
     /// </summary>
-    public static DateOnly GetPresetEndIncludingTodayWhenPublished(
+    public static DateOnly GetPresetEndIncludingTodayWhenAllowed(
         ImportMeter meter,
-        DateOnly? latestFullyPublishedEnd)
+        AgilePeriodDateBounds bounds)
     {
-        var (_, max) = GetSelectableBounds(meter, latestFullyPublishedEnd);
+        ArgumentNullException.ThrowIfNull(meter);
+        ArgumentNullException.ThrowIfNull(bounds);
         var today = EuropeLondonCalendar.Today;
-        if (today <= max
-            && IsWithinAnyAgileAgreement(meter, today)
-            && latestFullyPublishedEnd is { } published
-            && published >= today)
+        if (!bounds.Known)
         {
             return today;
         }
 
-        return max;
+        if (IsWithinAnyAgileAgreement(meter, today)
+            && (bounds.MaxDate is null || today <= bounds.MaxDate))
+        {
+            return today;
+        }
+
+        var (_, pickerMax) = bounds.ToPickerLimits();
+        return pickerMax;
     }
 
     private static bool IsAgileImportAgreement(MeterAgreement agreement)

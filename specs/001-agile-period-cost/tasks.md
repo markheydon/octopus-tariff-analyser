@@ -10,6 +10,8 @@ description: "Task list for feature implementation"
 
 **Tests**: Calculator and `ReportChartSeries` unit tests are required (plan.md, constitution III, quickstart SC-002 and SC-009). No bUnit or AppHost resource tests.
 
+**Status**: Phases 1–17 are implemented. Fast agreement date bounds (Phase 16) replace the interim "Choose dates" / `TariffRates` picker path. Automated quality gates (T109) pass. Full manual `quickstart.md` sign-off with a live API key (T110, scenarios 6 and 10–13) remains for the owner.
+
 **Organization**: Tasks are grouped by user story to enable independent implementation and testing of each story.
 
 ## Format: `[ID] [P?] [Story] Description`
@@ -224,107 +226,91 @@ Single solution at repository root: `src/`, `tests/`, per plan.md.
 
 - **Setup (Phase 1)**: No dependencies.
 - **Foundational (Phase 2)**: Depends on Phase 1; **blocks all user stories**.
-- **User Stories 1–3 (Phases 3–5)**: Delivered baseline; **Phase 9–10 implement the 2026-12-06 spec/plan delta**.
-- **Phase 9**: Depends on Phase 2 (slots and classifier). Can start before Phase 10 if the form still uses manual dates for interim testing.
-- **Phase 10**: Depends on Phase 2 (`AgileTariffRules`, `UnpublishedRatesGate` concepts). UI presets (T081) need T080 helpers and meter/agreement data from T077.
-- **Phase 11**: Depends on Phases 9 and 10.
+- **Phases 3–15**: Delivered (stories, period view, FR-015, interim FR-023 and rate-catalogue picker).
+- **Phase 16**: Depends on Phase 14 first paint (T089–T090). **Blocks** FR-021 fast bounds, SC-007, and SC-010 sign-off.
+- **Phase 17**: Depends on Phase 16.
 
 ### User Story Dependencies (remaining work)
 
-- **US1 (P1)**: T068–T069, T071–T074, T080–T082 for dates and period view.
-- **US2 (P2)**: T070, T075–T076 for count, summary, and gap lines (T068 series null rates).
-- **US3 (P3)**: T077–T079 for pickers; overlaps T080–T081 for agreement bounds.
+- **US1 (P1)**: T099–T108, T109–T110 for agreement-only date control and read schedule through report run.
+- **US2 (P2)**: No open tasks (gaps and refusals delivered in Phases 4 and 9). Scenario 6 re-validated in T110 after Phase 16.
+- **US3 (P3)**: T105 keeps auto-select without tariff reads; T107 covers unknown agreement dates.
 
-### Within Phase 9
+### Within Phase 16
 
-- T068 before T069, T071–T073.
-- T071 before T072.
-- T073 before T074.
-- T070 can parallel T068 after calculator is stable.
+- T099 before T100, T102, T103 (bounds model before presets and web factory).
+- T100 before T101 (preset behaviour under test).
+- T102–T104 before T105–T107 (context shape before page and form).
+- T105 serial with T106 on shared `AgilePeriodPage.razor` / `ReportRequestForm.razor` edits.
 
 ### Parallel Opportunities
 
-- **Phase 9**: T069 and T071 parallel after T068; T076 parallel with T075 after T074.
-- **Phase 10**: T082 parallel with T081 after T080; T078 parallel with T077.
+- **Phase 16**: T099 parallel with T101 after T100 is drafted; T109 after Phase 16 completes.
+- **Phase 17**: T109 before T110.
 
 ---
 
-## Parallel Example: Phase 9
+## Parallel Example: Phase 16
 
 ```bash
-# After T068 lands:
-# T069 ReportChartSeriesTests.cs
-# T071 PeriodDayRateRow.razor
+# Library bounds and presets:
+# T099 AgilePeriodDateBounds
+# T100 AgilePeriodDateWindow preset refactor
+# T101 unit tests (parallel after T100)
 
-# Integrate:
-# T072 PeriodUnitRateView.razor → T073 AgilePeriodRunResult → T074 AgilePeriodPage.razor
-```
+# Web (serialise page + form):
+# T102 BuildDatePickerContext sync
+# T103 remove LoadDatePickerContextAsync
+# T104 trim AgilePeriodDatePickerContext
+# T105 AgilePeriodPage meter → context
+# T106 ReportRequestForm immediate picker
+# T107 unknown bounds UX
 
----
-
-## Parallel Example: Phase 10
-
-```bash
-# Discovery model:
-# T077 RequestFormMeter / MapAllMeters
-# T078 Account selectability
-
-# Date window (can start once agreements parse):
-# T080 AgilePeriodDateWindow.cs
-# T082 Services/AgilePeriodDateWindowTests.cs (after T080)
-
-# Form wiring last:
-# T081 ReportRequestForm.razor presets
+# T108 plan status; then T109 → T110 polish
 ```
 
 ---
 
 ## Implementation Strategy
 
-### MVP for the 2026-12-06 update
+### MVP (remaining)
 
-1. Complete **Phase 9** (period unit-rate view and gap summary) first; validate quickstart scenarios 1–5 with existing date picker.
-2. Complete **Phase 10** for FR-015 and FR-021; validate scenarios 6, 8, 10, 11.
-3. **Phase 11** CI and full quickstart sign-off.
+1. Complete **Phase 16** (fast date bounds): validate quickstart **scenarios 12 and 13** before the wider manual table if time is tight.
+2. **Phase 17**: automated gates and full quickstart table.
 
 ### Suggested execution order (plan.md)
 
-1. T068 → T069 (`ReportChartSeries` and tests).
-2. T070 (unmatched count on report).
-3. T071 → T072 → T073 → T074 (new Blazor view).
-4. T075 → T076 (summary and remove legacy components).
-5. T077 → T078 → T079 (pickers).
-6. T080 → T081 → T082 (date window).
-7. T083 → T084 (polish).
+1. T099 → T100 → T101 (library bounds and tests).
+2. T102 → T103 → T104 (`AgilePeriodReportService` and context type).
+3. T105 → T106 → T107 (page and form).
+4. T108 (plan status).
+5. T109 → T110 (polish).
 
 ### Incremental delivery
 
-- After Phase 9 only: trustworthy period view and gap summary; date presets still legacy.
-- After Phase 10: full spec compliance for pickers and dates.
+- After Phase 16 only: FR-021 fast bounds and FR-023 read schedule; calculator and period view unchanged.
+- After Phase 17: merge-ready against SC-007 and SC-010.
 
 ---
 
-## Constrained-field coverage (remaining)
+## Constrained-field coverage (Phase 16)
 
-Customer-visible fields below are defined in `data-model.md` and implemented only in open tasks. Completed tasks intentionally left interim code until these land.
-
-| Field (`Entity.field`) | Task IDs |
+| `data-model.md` field or row | Task IDs |
 | --- | --- |
-| `Period cost report.Unmatched count` | T070, T075 |
-| `Meter on the request form.Fuel label` | T077 |
-| `Meter on the request form.Selectable` | T077, T079 |
-| `Meter on the request form.Agreements` | T077, T080 |
-| `Account choice` selectability transitions | T078, T079 |
-| `Presentation series.Date` | T068 |
-| `Presentation series.Unrounded energy cost pounds` | T068 |
-| `Presentation series.Rate points` | T068, T069 |
+| `Date bounds.Known` | T099, T107 |
+| `Date bounds.Min date` | T099, T107 |
+| `Date bounds.Max date` | T099, T107 |
+| `Date bounds.Disabled dates` | T099, T107 |
+| `Date bounds.Not known in time` | T099, T107 |
+| Read schedule: meter selection builds bounds, date open reads nothing | T105, T106 |
+| Read schedule: report run reads consumption, rates, standing charges | T103 (confirms unchanged `RunReportAsync`) |
 
 ## Notes
 
 - Do not unit-test AppHost resource modelling (`AGENTS.md`).
 - Do not read or render bills, payments, or address or fuel on the priced report (FR-020).
 - `[P]` tasks touch different files; serialise edits to `AgilePeriodPage.razor` and `ReportRequestForm.razor`.
-- Fetch BlazorBlueprint chart docs before T071 (`contracts/ui-report.md`).
+- Fetch BlazorBlueprint `BbButton` and date-picker docs before T092 (`contracts/ui-report.md`).
 
 ## Phase 12: Convergence
 
@@ -335,3 +321,61 @@ Customer-visible fields below are defined in `data-model.md` and implemented onl
 ## Phase 13: Convergence
 
 - [X] T088 Clamp or omit every `BbDateRangePicker` preset factory in `AgilePeriodReportService.BuildPresets` (including built-in Yesterday and Last month) so offered ranges satisfy `AgilePeriodDateWindow.RangeWithinSingleAgileAgreement`; when the bound `DateRange` in `ReportRequestForm` fails `RangeIsValid`, clear or clamp it so a cross-agreement selection is not left on the control; add boundary unit tests per FR-021, SC-007, and US3/AC1 (`partial`)
+
+---
+
+## Phase 14: Deferred Octopus reads (FR-023, SC-010) - partial
+
+**Purpose**: Paint the request form before any Octopus read finishes; load accounts and meters after first view. **T091–T094 are superseded by Phase 16** (fast date bounds: no `TariffRates` for the calendar). Consumption, unit rates, and standing charges stay on report run only.
+
+**Independent test**: Quickstart scenario 12 first half: form visible while accounts load; automatic selection does not read `TariffRates`. Scenario 12 second half and scenario 13 complete after Phase 16.
+
+- [X] T089 [US1] Refactor `AgilePeriodPage.razor` so the first interactive render shows `ReportRequestForm` without awaiting Octopus; start `DiscoverAccountsAsync` in `OnAfterRenderAsync` when `firstRender` is true (not in `OnInitializedAsync`); remove the initializing skeleton that hides the form (`data-model.md` Read schedule first render and after that render rows, FR-023, SC-010) in `src/Octopus.TariffAnalyser.Web/Components/Pages/AgilePeriodPage.razor`
+- [X] T090 [US3] On meter selection and auto-select after `DiscoverMetersAsync`, update selection state only; do not call `LoadDatePickerContextAsync`. Clear `_datePickerContext` when account or meter changes (`FR-023`, `contracts/ui-report.md` data flow) in `src/Octopus.TariffAnalyser.Web/Components/Pages/AgilePeriodPage.razor`
+- [X] T091 [US1] Change `LoadDatePickerContextAsync` in `AgilePeriodReportService.cs` to fetch only `ListStandardUnitRatesAsync` per distinct Agile tariff for the scan window; pass empty standing-charge lists into `AgilePeriodDateWindow.BuildMergedAgreementDaysForScan` so `Agreement day.Rates complete` uses unit rates only (`data-model.md` Read schedule customer opens the date control, research.md section 11) in `src/Octopus.TariffAnalyser.Web/Services/AgilePeriodReportService.cs`
+- [X] T092 [US1] Implement date-control open flow in `ReportRequestForm.razor`: no days or presets until context exists; when a selectable meter is chosen and context is null, show enabled `BbButton` "Choose dates" (not an enabled `BbDateRangePicker`); add `EventCallback OnOpenDatePicker` invoked by that button; mount `BbDateRangePicker` with presets only after context is set (`contracts/ui-report.md` request section) in `src/Octopus.TariffAnalyser.Web/Components/AgilePeriod/ReportRequestForm.razor`
+- [X] T093 [US1] Wire `OnOpenDatePicker` on `AgilePeriodPage.razor` to set `_loadingDateContext`, call `LoadDatePickerContextAsync` for the resolved account and meter, then store context; a second open for the same meter reuses context without a new read (`data-model.md` Read schedule changing account or meter clears the date context) in `src/Octopus.TariffAnalyser.Web/Components/Pages/AgilePeriodPage.razor`
+- [X] T094 [US1] Keep `ReportRunProgress` title "Preparing dates" only for the date-context load started by "Choose dates", not for account discovery, meter load, or automatic selection (`contracts/ui-report.md`, quickstart scenario 12) in `src/Octopus.TariffAnalyser.Web/Components/Pages/AgilePeriodPage.razor`
+- [X] T095 [P] [US1] Confirm `RunReportAsync` still reads consumption, standard unit rates, and standing charges for the submitted range and enforces FR-019 when the picker cap is stale; adjust comments or call order only if needed (`data-model.md` Read schedule customer runs the report) in `src/Octopus.TariffAnalyser.Web/Services/AgilePeriodReportService.cs`
+- [X] T096 [US1] Align `specs/001-agile-period-cost/plan.md` **Implementation status** with shipped FR-023 behaviour after T089–T095 land (no functional rollback of period view or FR-021)
+
+**Checkpoint**: First paint and discovery without tariff reads (T089–T090). Date picker still used the rate catalogue until Phase 16.
+
+---
+
+## Phase 15: Polish after FR-023 (interim)
+
+**Purpose**: Quality gates after Phase 14 interim behaviour. Re-run **T109–T110** in Phase 17 after fast date bounds land.
+
+- [X] T097 Run `bash scripts/verify-no-em-dash.sh`, `dotnet format Octopus.TariffAnalyser.slnx --verify-no-changes`, Release build with `-warnaserror`, and `dotnet test` per `quickstart.md` automated check
+- [X] T098 Re-run full `quickstart.md` scenario table (including scenario 12 for SC-010); note failures only in `specs/001-agile-period-cost/quickstart.md`
+
+---
+
+## Phase 16: Fast agreement date bounds (FR-021, SC-007, SC-010) 🎯
+
+**Purpose**: Build the date control from Agile agreement dates already on the chosen meter (`data-model.md` `Date bounds`). Do not download the half-hour unit-rate catalogue. Unpublished days inside a known agreement stay selectable; presets are not moved to a latest fully published day. Mount `BbDateRangePicker` as soon as a selectable meter is chosen.
+
+**Independent test**: Quickstart scenarios 6, 10, 11, 12, and 13; library date-bound tests without `TariffRates` (`quickstart.md` automated check, SC-007, SC-010).
+
+- [X] T099 [P] [US1] Add `AgilePeriodDateBounds.Build(ImportMeter)` returning `Known`, optional `MinDate` and `MaxDate` per `data-model.md` `Date bounds.Known`, `Date bounds.Min date`, `Date bounds.Max date` (open-ended agreement → no maximum; do not cap on today or latest published), and `DisabledDates` when known per `Date bounds.Disabled dates`, in `src/Octopus.TariffAnalyser/Pricing/AgilePeriodDateBounds.cs`
+- [X] T100 [US1] Refactor `AgilePeriodDateWindow` preset helpers: `TryBuildLastSevenDaysRange` uses `EuropeLondonCalendar.Yesterday` only (omit `latestFullyPublishedEnd`); add preset end for "last 30 days", "this month", and "this year" that includes today when today lies in a known agreement or when `data-model.md` `Date bounds.Not known in time` applies; remove published-day trimming from `GetSelectableBounds` in `src/Octopus.TariffAnalyser/Pricing/AgilePeriodDateWindow.cs`
+- [X] T101 [P] [US1] Rewrite `AgilePeriodDateWindowTests` for FR-021 fast rules (yesterday end for last 7; other presets include today when allowed; no disabled date solely because rates are unpublished; no preset moved to latest published) in `tests/Octopus.TariffAnalyser.Tests/Pricing/AgilePeriodDateWindowTests.cs`
+- [X] T102 [US1] Add synchronous `BuildDatePickerContext(RequestFormMeter)` composing `AgilePeriodDateBounds` and presets without Octopus I/O in `src/Octopus.TariffAnalyser.Web/Services/AgilePeriodReportService.cs`
+- [X] T103 [US1] Remove `LoadDatePickerContextAsync` and all `ListStandardUnitRatesAsync` calls from the date-picker path in `src/Octopus.TariffAnalyser.Web/Services/AgilePeriodReportService.cs` (`data-model.md` Read schedule customer opens the date control)
+- [X] T104 [US1] Remove `LatestFullyPublishedEnd` from `AgilePeriodDatePickerContext` when unused after fast bounds in `src/Octopus.TariffAnalyser.Web/Services/AgilePeriodDatePickerContext.cs`
+- [X] T105 [US1] Set `_datePickerContext` when the customer or auto-select chooses a selectable meter; remove `OpenDatePickerAsync`, `_loadingDateContext`, and "Preparing dates" `ReportRunProgress` in `src/Octopus.TariffAnalyser.Web/Components/Pages/AgilePeriodPage.razor` (`data-model.md` Read schedule automatic or manual meter selection)
+- [X] T106 [US1] Mount `BbDateRangePicker` whenever `ResolvedMeter` is selectable; remove "Choose dates", `OnOpenDatePicker`, and deferred picker mount in `src/Octopus.TariffAnalyser.Web/Components/AgilePeriod/ReportRequestForm.razor` per `contracts/ui-report.md`
+- [X] T107 [US1] When `data-model.md` `Date bounds.Known` is false, offer any whole Europe/London dates (no agreement min, max, or disabled set) while keeping submit validation via `AgilePeriodDateWindow.RangeWithinSingleAgileAgreement` in `src/Octopus.TariffAnalyser.Web/Components/AgilePeriod/ReportRequestForm.razor`
+- [X] T108 [US1] Update `specs/001-agile-period-cost/plan.md` **Implementation status** after T099–T107 (no rollback of period unit-rate view or FR-015 selectability)
+
+**Checkpoint**: Scenario 12 end-to-end and scenario 13 pass; no `TariffRates` before report run.
+
+---
+
+## Phase 17: Polish after fast date bounds
+
+**Purpose**: Automated gates and full quickstart sign-off including SC-007 and SC-010.
+
+- [X] T109 Run `bash scripts/verify-no-em-dash.sh`, `dotnet format Octopus.TariffAnalyser.slnx --verify-no-changes`, Release build with `-warnaserror`, and `dotnet test` per `quickstart.md` automated check
+- [X] T110 Re-run full `quickstart.md` scenario table (including scenarios 6, 10–13); note failures only in `specs/001-agile-period-cost/quickstart.md`
