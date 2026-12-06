@@ -39,7 +39,7 @@ For live Octopus access during development, use a dashboard API key. Root [solo-
 | `adr/` | Architectural decision records |
 | `solo-vault.json` | Local secret name mapping for Solo Dev Vault (forks customise) |
 
-**Template note:** This repo started from [csharp-oss-template-full](https://github.com/markheydon/csharp-oss-template-full) (Aspire, Spec Kit, xUnit v3). See [TEMPLATE.md](TEMPLATE.md) for template maintenance, optional stack removal, and Spec Kit `specify init` when you are ready to run a slice cycle.
+**Provenance:** This repository began from [csharp-oss-template-full](https://github.com/markheydon/csharp-oss-template-full) (Aspire, Spec Kit, xUnit v3).
 
 ## Licence
 

@@ -17,7 +17,7 @@ Canonical taxonomy: [`solo-dev-board/plan/LABEL_STRATEGY.md`](https://github.com
 Examples:
 
 ```text
-[Chore] Rename Acme.Project template placeholders (#1)
+[Chore] Strip template fork markers from agent docs (#1)
 [Story] Add first domain feature behind GOALS.md scope (#2)
 ```
 

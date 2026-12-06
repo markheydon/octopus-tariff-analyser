@@ -28,6 +28,4 @@ Follow `CONVENTIONS.md` and `AGENTS.md`. Plugin skills load from [`.cursor/setti
 | Central package versions in `Directory.Packages.props` (user approved) | `convert-to-cpm` (`dotnet-nuget` plugin) |
 | Pre-merge branch review | `code-review` (`.agents/skills/`), not `implementation-guardrails` |
 
-<!-- BEGIN STACK:ASPIRE -->
-**Scoped rules:** AppHost → [apphost.mdc](apphost.mdc). Tests → [testing.mdc](testing.mdc).
-<!-- END STACK:ASPIRE -->
+**Scoped rules:** AppHost → [apphost.mdc](apphost.mdc). Blazor → [blazor.mdc](blazor.mdc). Tests → [testing.mdc](testing.mdc).

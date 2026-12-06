@@ -1,6 +1,6 @@
 # Contributing
 
-**Octopus Tariff Analyser** is a .NET application for retrospective Octopus Agile electricity cost analysis and comparisons. It began from [csharp-oss-template-full](https://github.com/markheydon/csharp-oss-template-full) (Aspire, Spec Kit, xUnit v3). Maintainers who push shared template improvements upstream can use [plan/TEMPLATE_SYNC.md](plan/TEMPLATE_SYNC.md).
+**Octopus Tariff Analyser** is a .NET application for retrospective Octopus Agile electricity cost analysis and comparisons. It began from [csharp-oss-template-full](https://github.com/markheydon/csharp-oss-template-full) (Aspire, Spec Kit, xUnit v3).
 
 Read [GOALS.md](GOALS.md), [SCOPE.md](SCOPE.md), [CONVENTIONS.md](CONVENTIONS.md), and [VERSIONING.md](VERSIONING.md). Product-facing calculation rules: [docs/explanation/calculation-defaults.md](docs/explanation/calculation-defaults.md).
 
