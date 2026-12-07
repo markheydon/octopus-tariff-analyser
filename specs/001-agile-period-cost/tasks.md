@@ -284,3 +284,13 @@ Single solution at repository root: `src/`, `tests/`, per plan.md.
 - [X] T071 Wire `BbDateRangePicker` presets to FR-021 rules (`last 7 days` ends yesterday or latest published without today; `last 30 days`, `this month`, and `this year` include today only when fully published; omit `last 7 days` when its end is before agreement start) per FR-021 and US1 (`missing`)
 - [X] T072 Extend account and meter discovery and `ReportRequestForm` to list every viewer-visible meter (including gas), add fuel type to labels when more than one meter is listed, mark meters without any Agile import agreement history as visible but not selectable, and keep ended Agile meters selectable per FR-015, FR-020, and SC-008 (`missing`)
 - [X] T073 Auto-select and submit guards must use only selectable accounts and meters; when none are selectable, refuse with copy that no Agile import agreement is available instead of generic `NoImportMeter` / silent run per FR-015 and US3/AC7 (`partial`)
+
+---
+
+## Phase 10: Convergence
+
+**Purpose**: Close gaps found in convergence cycle 2 after Phase 9 (T068–T073).
+
+- [X] T074 Show every viewer-visible account and meter in `ReportRequestForm` when discovery returns `NoAgileImportAgreement` (remove the `AgilePeriodPage` branch that hides the form; include the single-account and single-meter cases, not only `Count > 1` pickers) per FR-015, US3/AC7, and SC-008 (`contradicts`)
+- [X] T075 Add unit tests for `ReportDateBounds` and `ReportDatePresetBuilder` covering FR-021 preset end dates (`Last 7 days`, `Last 30 days`, agreement start shortening, omit when before agreement) per Constitution III and SC-007 (`partial`)
+- [X] T076 Remove unused `UnmatchedIntervalTable.razor` now that the priced report uses summary-only gap copy per FR-010 (`unrequested`)

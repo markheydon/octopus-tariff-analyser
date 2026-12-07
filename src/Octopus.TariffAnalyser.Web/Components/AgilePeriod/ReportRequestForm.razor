@@ -130,9 +130,13 @@
     private string SelectedMeterValue { get; set; } = string.Empty;
     private bool _rangeInvalid;
 
-    private bool ShowAccountPicker => AccountChoices.Count > 1;
+    private bool ShowAccountPicker =>
+        AccountChoices.Count > 1
+        || (AccountChoices.Count == 1 && !AccountChoices[0].IsSelectable);
 
-    private bool ShowMeterPicker => ImportMeters.Count > 1;
+    private bool ShowMeterPicker =>
+        ImportMeters.Count > 1
+        || (ImportMeters.Count == 1 && !IsMeterSelectable(ImportMeters[0]));
 
     private bool CanSubmit =>
         !string.IsNullOrWhiteSpace(ResolvedAccount)

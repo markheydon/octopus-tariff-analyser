@@ -9,12 +9,6 @@
         <BbSkeleton Class="h-32 w-full" />
     </BbCard>
 }
-else if (_blockingReport?.Outcome == ReportOutcome.NoAgileImportAgreement
-         && _selectedAccount is null
-         && _runResult is null)
-{
-    <RefusalAlert Report="@_blockingReport" />
-}
 else
 {
     <ReportRequestForm
