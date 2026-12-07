@@ -27,6 +27,7 @@ public sealed class PeriodCostGapsAndRefusalTests
 
         Assert.Equal(ReportOutcome.Incomplete, report.Outcome);
         Assert.Equal(PeriodCoverage.Incomplete, report.Coverage);
+        Assert.Equal(1, report.UnmatchedHalfHourCount);
         Assert.Single(report.UnmatchedSlots);
         Assert.Equal(gapSlot, report.UnmatchedSlots[0].LocalStart);
         Assert.Equal(0.25m, report.UnmatchedSlots[0].ConsumptionKwh);
@@ -57,6 +58,7 @@ public sealed class PeriodCostGapsAndRefusalTests
         var report = PeriodCostCalculator.Calculate(request, meter, consumption, unitRates, standing);
 
         Assert.Equal(ReportOutcome.NoPricedHalfHour, report.Outcome);
+        Assert.Equal(slots.Count, report.UnmatchedHalfHourCount);
         Assert.Equal(slots.Count, report.UnmatchedSlots.Count);
         Assert.Null(report.PeriodTotalPounds);
         Assert.Null(report.EnergyCostPounds);
@@ -76,6 +78,7 @@ public sealed class PeriodCostGapsAndRefusalTests
         var report = PeriodCostCalculator.Calculate(request, meter, consumption, unitRates, standing);
 
         Assert.Equal(ReportOutcome.NoPricedHalfHour, report.Outcome);
+        Assert.Equal(48, report.UnmatchedHalfHourCount);
         Assert.Equal(48, report.UnmatchedSlots.Count);
         Assert.Null(report.PeriodTotalPounds);
         Assert.Null(report.StandingChargePounds);

@@ -1,3 +1,5 @@
+using Octopus.TariffAnalyser.Models;
+
 namespace Octopus.TariffAnalyser.Presentation;
 
 /// <summary>
@@ -43,12 +45,23 @@ public static class SupplyLabels
     /// <summary>
     /// Meter picker label: serial and MPAN with optional property hint.
     /// </summary>
-    public static string FormatMeterChoice(string mpan, string serialNumber, string? propertySummary)
+    public static string FormatMeterChoice(
+        string mpan,
+        string serialNumber,
+        string? propertySummary,
+        SupplyFuel fuel = SupplyFuel.Electricity,
+        bool includeFuelLabel = false)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(mpan);
         ArgumentException.ThrowIfNullOrWhiteSpace(serialNumber);
 
         var core = $"{serialNumber} ({mpan})";
+        if (includeFuelLabel)
+        {
+            var fuelLabel = fuel == SupplyFuel.Gas ? "gas" : "electricity";
+            core = $"{core}, {fuelLabel}";
+        }
+
         return string.IsNullOrWhiteSpace(propertySummary)
             ? core
             : $"{core} — {propertySummary}";

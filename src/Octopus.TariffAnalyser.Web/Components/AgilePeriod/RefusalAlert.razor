@@ -24,6 +24,20 @@
         {
             <p class="mt-2">Choose a meter below to continue.</p>
         }
+        @if (Report.Outcome == ReportOutcome.NoPricedHalfHour && Report.UnmatchedHalfHourCount > 0)
+        {
+            <p class="mt-2">
+                @Report.UnmatchedHalfHourCount half-hour@(Report.UnmatchedHalfHourCount == 1 ? string.Empty : "s") unmatched
+                @if (Report.UnpricedConsumptionKwh > 0)
+                {
+                    <span> with @($"{Report.UnpricedConsumptionKwh:0.00}") kWh left unpriced.</span>
+                }
+                else
+                {
+                    <span>.</span>
+                }
+            </p>
+        }
     </BbAlertDescription>
 </BbAlert>
 
@@ -41,6 +55,7 @@
         ReportOutcome.RejectedRange => "Date range not accepted",
         ReportOutcome.NoAccounts => "No accounts",
         ReportOutcome.NoImportMeter => "No import meter",
+        ReportOutcome.NoAgileImportAgreement => "No Agile import agreement",
         _ => "Report unavailable",
     };
 

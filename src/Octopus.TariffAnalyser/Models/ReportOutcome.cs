@@ -26,6 +26,9 @@ public enum ReportOutcome
     /// <summary>No import electricity meters were found.</summary>
     NoImportMeter,
 
+    /// <summary>No account or meter with an Agile import agreement can be selected.</summary>
+    NoAgileImportAgreement,
+
     /// <summary>Rates are not fully published for every day in the range.</summary>
     UnpublishedRates,
 

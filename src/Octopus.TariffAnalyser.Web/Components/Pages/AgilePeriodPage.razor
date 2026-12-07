@@ -9,6 +9,12 @@
         <BbSkeleton Class="h-32 w-full" />
     </BbCard>
 }
+else if (_blockingReport?.Outcome == ReportOutcome.NoAgileImportAgreement
+         && _selectedAccount is null
+         && _runResult is null)
+{
+    <RefusalAlert Report="@_blockingReport" />
+}
 else
 {
     <ReportRequestForm
@@ -16,7 +22,10 @@ else
         ImportMeters="@_importMeters"
         SelectedAccountNumber="@_selectedAccount"
         SelectedAccountNumberChanged="OnAccountChangedAsync"
-        @bind-SelectedMeter="_selectedMeter"
+        SelectedMeter="@_selectedMeter"
+        SelectedMeterChanged="OnMeterChangedAsync"
+        DateSelection="@_dateSelection"
+        IsLoadingDateBounds="@_loadingDateBounds"
         IsBusy="@(_runningReport || _loadingMeters)"
         IsRunningReport="@_runningReport"
         OnSubmit="RunReportAsync" />
@@ -25,7 +34,7 @@ else
     {
         <ReportRunProgress
             Title="Loading meters"
-            Detail="Fetching import meters for the selected account." />
+            Detail="Fetching meters for the selected account." />
     }
     else if (_runningReport)
     {
@@ -56,15 +65,10 @@ else
                     SelectedDayChanged="OnChartDayChanged"
                     Series="@_dayRateSeries" />
             }
-            @if (report.UnmatchedSlots.Count > 0)
-            {
-                <UnmatchedIntervalTable Slots="@report.UnmatchedSlots" />
-            }
         }
         else if (report.Outcome == ReportOutcome.NoPricedHalfHour)
         {
             <RefusalAlert Report="@report" />
-            <UnmatchedIntervalTable Slots="@report.UnmatchedSlots" />
         }
         else
         {
@@ -76,11 +80,13 @@ else
 @code {
     private bool _initializing = true;
     private bool _loadingMeters;
+    private bool _loadingDateBounds;
     private bool _runningReport;
     private IReadOnlyList<AccountChoice> _accountChoices = [];
     private IReadOnlyList<ImportMeter> _importMeters = [];
     private string? _selectedAccount;
     private ImportMeter? _selectedMeter;
+    private ReportDateSelection? _dateSelection;
     private PeriodCostReport? _blockingReport;
     private AgilePeriodRunResult? _runResult;
     private DateOnly _rangeStart;
@@ -94,12 +100,14 @@ else
         if (accounts.BlockingReport is not null)
         {
             _blockingReport = accounts.BlockingReport;
+            _accountChoices = accounts.Accounts;
             _initializing = false;
             return;
         }
 
         _accountChoices = accounts.Accounts;
-        _selectedAccount = _accountChoices.Count == 1 ? _accountChoices[0].AccountNumber : null;
+        var selectableAccounts = _accountChoices.Where(a => a.IsSelectable).ToList();
+        _selectedAccount = selectableAccounts.Count == 1 ? selectableAccounts[0].AccountNumber : null;
         if (_selectedAccount is not null)
         {
             await LoadMetersAsync(_selectedAccount);
@@ -112,6 +120,7 @@ else
     {
         _selectedAccount = accountNumber;
         _selectedMeter = null;
+        _dateSelection = null;
         _runResult = null;
         _blockingReport = null;
 
@@ -135,19 +144,59 @@ else
         }
     }
 
+    private async Task OnMeterChangedAsync(ImportMeter? meter)
+    {
+        _selectedMeter = meter;
+        _dateSelection = null;
+        _runResult = null;
+        if (meter is null || !MeterSelectability.IsSelectableImportElectricity(meter))
+        {
+            return;
+        }
+
+        await LoadDateSelectionAsync(meter);
+    }
+
     private async Task LoadMetersAsync(string accountNumber)
     {
         var meters = await ReportService.DiscoverMetersAsync(accountNumber);
+        _importMeters = meters.ImportMeters;
         if (meters.BlockingReport is not null)
         {
             _blockingReport = meters.BlockingReport;
-            _importMeters = [];
+            _selectedMeter = null;
+            _dateSelection = null;
             return;
         }
 
         _blockingReport = null;
-        _importMeters = meters.ImportMeters;
-        _selectedMeter = _importMeters.Count == 1 ? _importMeters[0] : null;
+        var selectable = _importMeters.Where(MeterSelectability.IsSelectableImportElectricity).ToList();
+        _selectedMeter = selectable.Count == 1 ? selectable[0] : null;
+        if (_selectedMeter is not null)
+        {
+            await LoadDateSelectionAsync(_selectedMeter);
+        }
+    }
+
+    private async Task LoadDateSelectionAsync(ImportMeter meter)
+    {
+        if (_selectedAccount is null)
+        {
+            return;
+        }
+
+        _loadingDateBounds = true;
+        await InvokeAsync(StateHasChanged);
+        await Task.Yield();
+
+        try
+        {
+            _dateSelection = await ReportService.LoadDateSelectionAsync(_selectedAccount, meter);
+        }
+        finally
+        {
+            _loadingDateBounds = false;
+        }
     }
 
     private async Task RunReportAsync(AnalysisRequest request)

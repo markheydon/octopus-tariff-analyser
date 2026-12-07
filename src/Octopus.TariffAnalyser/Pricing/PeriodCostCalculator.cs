@@ -118,16 +118,16 @@ public static class PeriodCostCalculator
                 new PeriodCostReport
                 {
                     Outcome = ReportOutcome.NoPricedHalfHour,
-                    Message = "No half-hour in this range could be priced. Gaps are listed below.",
+                    Message = BuildNoPricedMessage(unmatched),
+                    UnmatchedHalfHourCount = unmatched.Count,
+                    UnpricedConsumptionKwh = SumUnpricedConsumption(unmatched),
                     UnmatchedSlots = ToUnmatchedDetails(unmatched),
                 },
                 slots);
         }
 
         var pricedConsumption = pricedSlots.Sum(s => s.RoundedConsumptionKwh ?? 0m);
-        var unpricedConsumption = unmatched
-            .Where(s => s.ConsumptionKwh is not null)
-            .Sum(s => s.ConsumptionKwh!.Value);
+        var unpricedConsumption = SumUnpricedConsumption(unmatched);
 
         var unroundedCharges = pricedSlots
             .Select(s => PeriodMoneyCalculator.UnroundedSlotChargePence(
@@ -161,6 +161,7 @@ public static class PeriodCostCalculator
                     request.EndDate),
                 PricedConsumptionKwh = pricedConsumption,
                 UnpricedConsumptionKwh = unpricedConsumption,
+                UnmatchedHalfHourCount = unmatched.Count,
                 EnergyCostPounds = energyPounds,
                 StandingChargePounds = standingPounds,
                 StandingChargeDayCount = agreementDays.Count,
@@ -178,4 +179,18 @@ public static class PeriodCostCalculator
         slots
             .Select(s => new UnmatchedSlotDetail(s.LocalStart, s.ConsumptionKwh))
             .ToList();
+
+    private static decimal SumUnpricedConsumption(List<HalfHourSlot> unmatched) =>
+        unmatched
+            .Where(s => s.ConsumptionKwh is not null)
+            .Sum(s => ConsumptionRounding.RoundConsumptionKwh(s.ConsumptionKwh!.Value));
+
+    private static string BuildNoPricedMessage(List<HalfHourSlot> unmatched)
+    {
+        var count = unmatched.Count;
+        var unpriced = SumUnpricedConsumption(unmatched);
+        return unpriced > 0m
+            ? $"No half-hour in this range could be priced. {count} half-hour{(count == 1 ? string.Empty : "s")} unmatched with {unpriced:0.00} kWh left unpriced."
+            : $"No half-hour in this range could be priced. {count} half-hour{(count == 1 ? string.Empty : "s")} unmatched.";
+    }
 }

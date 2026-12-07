@@ -33,6 +33,12 @@
         <SummaryFigure
             Label="Effective average unit rate"
             Value="@FormatRate(Report.EffectiveAverageUnitRatePencePerKwh, Report.PricedConsumptionKwh)" />
+        @if (Report.UnmatchedHalfHourCount > 0)
+        {
+            <SummaryFigure
+                Label="Unmatched half-hours"
+                Value="@($"{Report.UnmatchedHalfHourCount}")" />
+        }
         @if (Report.UnpricedConsumptionKwh > 0)
         {
             <SummaryFigure Label="Unpriced consumption" Value="@($"{Report.UnpricedConsumptionKwh:0.00} kWh")" />

@@ -271,3 +271,16 @@ Single solution at repository root: `src/`, `tests/`, per plan.md.
 - Package adds require human instruction per `AGENTS.md`; Phase 1 T001 assumes implementer has approval for this slice.
 - `[P]` tasks touch different files; page files (e.g. `AgilePeriodPage.razor`) should have one owner per integration step.
 - Commit after each phase checkpoint; optional `/speckit-git-commit` after this file is generated.
+
+---
+
+## Phase 9: Convergence
+
+**Purpose**: Close gaps between `spec.md` (2026-12-05 clarifications) and the shipped UI and discovery layer.
+
+- [X] T068 Replace per-slot `UnmatchedIntervalTable` on `AgilePeriodPage.razor` with summary-only gap copy (unmatched half-hour count and unpriced consumption) and update `NoPricedHalfHour` messages so nothing invites a slot list per FR-010, US2, and SC-003 (`contradicts`)
+- [X] T069 Add `UnmatchedHalfHourCount` to `PeriodCostReport`, populate it in `PeriodCostCalculator`, and show it in `CostSummary.razor` (and gap refusals) alongside unpriced consumption per FR-010 (`partial`)
+- [X] T070 Implement agreement-bounded selectable dates on `ReportRequestForm` (whole days inside one Agile import agreement on the chosen meter, max end on latest fully published rates day, no cross-agreement range) using meter context from `AgilePeriodReportService` per FR-021 and SC-007 (`missing`)
+- [X] T071 Wire `BbDateRangePicker` presets to FR-021 rules (`last 7 days` ends yesterday or latest published without today; `last 30 days`, `this month`, and `this year` include today only when fully published; omit `last 7 days` when its end is before agreement start) per FR-021 and US1 (`missing`)
+- [X] T072 Extend account and meter discovery and `ReportRequestForm` to list every viewer-visible meter (including gas), add fuel type to labels when more than one meter is listed, mark meters without any Agile import agreement history as visible but not selectable, and keep ended Agile meters selectable per FR-015, FR-020, and SC-008 (`missing`)
+- [X] T073 Auto-select and submit guards must use only selectable accounts and meters; when none are selectable, refuse with copy that no Agile import agreement is available instead of generic `NoImportMeter` / silent run per FR-015 and US3/AC7 (`partial`)

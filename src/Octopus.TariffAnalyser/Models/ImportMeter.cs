@@ -9,7 +9,9 @@ public sealed record ImportMeter(
     string Mpan,
     string SerialNumber,
     IReadOnlyList<MeterAgreement> Agreements,
-    string? PropertySummary = null);
+    string? PropertySummary = null,
+    SupplyFuel Fuel = SupplyFuel.Electricity,
+    bool IsExport = false);
 
 /// <summary>
 /// Tariff agreement validity on a meter.
