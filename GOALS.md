@@ -54,7 +54,7 @@ This sits above individual slices. Later slices may add comparisons, breakdowns,
 
 - Forecasting wholesale or Agile prices.
 - Personalised switch quotes, eligibility, or automated switching.
-- Gas, export, or non-electricity tariffs in epic E1 / initial v1 slices (see [ROADMAP.md](ROADMAP.md) and [specs/v1-retrospective-agile-analysis/roadmap.md](specs/v1-retrospective-agile-analysis/roadmap.md)).
+- Gas, export, or non-electricity tariffs in epic E1 / initial v1 slices (see [ROADMAP.md](ROADMAP.md) and [specs/retrospective-agile-analysis/roadmap.md](specs/retrospective-agile-analysis/roadmap.md)).
 - Replacing Octopus billing or official statements as the source of truth for charges.
 
 ---

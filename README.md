@@ -8,7 +8,7 @@ All Octopus data is retrieved through **[OctopusEnergy.Client](https://github.co
 
 ## Status
 
-The product is being bootstrapped: the solution builds and tests, but there is no supported CLI or release artifact yet. Product epics are in [ROADMAP.md](ROADMAP.md); v1 delivery slices (Spec Kit "spec of specs") are in [specs/v1-retrospective-agile-analysis/roadmap.md](specs/v1-retrospective-agile-analysis/roadmap.md). Goals and boundaries: [GOALS.md](GOALS.md), [SCOPE.md](SCOPE.md). How money totals and counterfactuals will be labelled: [docs/explanation/calculation-defaults.md](docs/explanation/calculation-defaults.md).
+The product is being bootstrapped: the solution builds and tests, but there is no supported CLI or release artifact yet. Product epics are in [ROADMAP.md](ROADMAP.md); v1 delivery slices (Spec Kit "spec of specs") are in [specs/retrospective-agile-analysis/roadmap.md](specs/retrospective-agile-analysis/roadmap.md). Goals and boundaries: [GOALS.md](GOALS.md), [SCOPE.md](SCOPE.md). How money totals and counterfactuals will be labelled: [docs/explanation/calculation-defaults.md](docs/explanation/calculation-defaults.md).
 
 ## Quick start
 
