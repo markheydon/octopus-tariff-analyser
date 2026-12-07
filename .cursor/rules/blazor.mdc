@@ -6,16 +6,30 @@ alwaysApply: false
 
 # Blazor UI
 
-Follow `CONVENTIONS.md` and `AGENTS.md`. For **BlazorBlueprint** (`Bb*` components), use **`blueprint-blazor`** (`.agents/skills/`) and fetch LLM docs from blazorblueprintui.com/llms/ before guessing APIs. Repository guidance wins over portable **dotnet-blazor** plugin defaults.
+Follow `CONVENTIONS.md` and `AGENTS.md`. For **BlazorBlueprint** (`Bb*` components), use the **`blazorblueprint` MCP** ([`.cursor/mcp.json`](../mcp.json)) and query its tools before guessing APIs. Repository guidance wins over portable **dotnet-blazor** plugin defaults.
 
 - UK English in user-facing strings.
 - Do not add NuGet packages without explicit user instruction.
 
-## Skills
+## Blazor Blueprint MCP
+
+Configured in [`.cursor/mcp.json`](../mcp.json). Use the `blazorblueprint` namespace.
+
+| When | MCP tool |
+| --- | --- |
+| Host setup, stylesheets, services, render modes | `get_setup` |
+| Find or look up a `Bb*` component API | `search_components`, then `get_component` |
+| Headless primitives, portal host, overlays | `get_primitive`, `get_patterns` |
+| Page or layout starting points | `list_blueprints`, `get_blueprint` |
+| Lucide or other icon names | `list_icon_libraries`, `validate_icon` |
+| Library version vs docs | `get_version` |
+
+Prefer `search_components` / `get_component` over inventing parameters. Check `list_blueprints` before building common layouts from scratch.
+
+## Skills (general Blazor)
 
 | When | Skill |
 | --- | --- |
-| BlazorBlueprint components, host setup, themes, overlays | `blueprint-blazor` (`.agents/skills/`) |
 | General Blazor structure without BlazorBlueprint APIs | `author-component` (`dotnet-blazor` plugin) |
 | Multi-component UI features | `plan-ui-change` (`dotnet-blazor` plugin) |
 | Forms, validation, user input | `collect-user-input` (`dotnet-blazor` plugin) |

@@ -5,7 +5,7 @@ alwaysApply: true
 
 # Project Skills
 
-Project-authored agent skills live in `.agents/skills/`. Cursor plugin skills load from [`.cursor/settings.json`](../settings.json): five **dotnet-agent-skills** bundles and **aspire-skills/aspire**. Plugin content is cached under the Cursor plugins directory, not under `.agents/skills/`. When a task matches a skill's description, read that skill's `SKILL.md` before proceeding. Read `AGENTS.md` for precedence when a plugin skill overlaps repository guidance.
+Project-authored agent skills live in `.agents/skills/`. Cursor plugin skills load from [`.cursor/settings.json`](../settings.json): five **dotnet-agent-skills** bundles and **aspire-skills/aspire**. Plugin content is cached under the Cursor plugins directory, not under `.agents/skills/`. BlazorBlueprint docs and APIs come from the **`blazorblueprint` MCP** ([`.cursor/mcp.json`](../mcp.json)), not from project skills. When a task matches a skill's description, read that skill's `SKILL.md` before proceeding. Read `AGENTS.md` for precedence when a plugin skill overlaps repository guidance.
 
 ## Path → rule → primary skills
 
@@ -14,7 +14,7 @@ Project-authored agent skills live in `.agents/skills/`. Cursor plugin skills lo
 | `src/**/*AppHost/**` | [apphost.mdc](apphost.mdc) | `aspire` router and aspire sub-skills, `dotnet-inspect` |
 | `src/**/*.cs` | [csharp.mdc](csharp.mdc) | `implementation-guardrails`, `csharp-expert`, `csharp-refactoring`, `dotnet-inspect`, `msbuild`, plugin skills per table in rule |
 | `tests/**/*.cs` | [testing.mdc](testing.mdc) | `run-tests`, `code-testing`, `platform-detection` |
-| `src/**/*.razor` | [blazor.mdc](blazor.mdc) | `blueprint-blazor`, Blazor plugin skills per rule |
+| `src/**/*.razor` | [blazor.mdc](blazor.mdc) | `blazorblueprint` MCP, Blazor plugin skills per rule |
 | `**/*.md` (except `adr/`) | [markdown.mdc](markdown.mdc) | `project-documentation` |
 | `adr/*.md` | [adr.mdc](adr.mdc) | `create-architectural-decision-record` |
 | `specs/**` | (no glob rule) | Spec Kit: `.cursor/skills/speckit-*` via `/speckit-*` or [do-implement](../commands/do-implement.md) commands |

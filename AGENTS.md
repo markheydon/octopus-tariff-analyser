@@ -34,6 +34,17 @@ UK English in documentation, comments, and user-facing text. Do not use the em d
 | Aspire workflow bundle | `aspire-skills/aspire` |
 | Spec Kit | `.cursor/skills/speckit-*` under [`.cursor/skills/`](.cursor/skills/) |
 | `dotnet-inspect` companion | Vendored [`.agents/skills/dotnet-inspect/`](.agents/skills/dotnet-inspect/) ([richlander/dotnet-inspect](https://github.com/richlander/dotnet-inspect)); separate from the Microsoft plugin bundles |
+| Blazor Blueprint MCP | `blazorblueprint` namespace via [`.cursor/mcp.json`](.cursor/mcp.json) (`@blazorblueprint/mcp`) |
+
+### MCP servers
+
+[`.cursor/mcp.json`](.cursor/mcp.json) wires Cursor agents to the official Blazor Blueprint MCP. Inspect available tools in the `blazorblueprint` namespace before calling them. Do not guess `Bb*` APIs or fetch ad hoc LLM docs from the web when these tools apply.
+
+| Namespace | Use when |
+| --- | --- |
+| `blazorblueprint` | BlazorBlueprint UI: host setup, components, primitives, patterns, icons, and page blueprints |
+
+Common tools: `get_setup`, `search_components`, `get_component`, `get_primitive`, `get_patterns`, `list_blueprints`, `get_blueprint`, `list_icon_libraries`, `validate_icon`, `get_version`.
 
 ### Project skills
 
@@ -44,7 +55,6 @@ UK English in documentation, comments, and user-facing text. Do not use the em d
 | `code-review` | PR or branch review before merge (see `.cursor/commands/loop-code-review.md`) |
 | `implementation-guardrails` | Non-trivial implementation, refactors, analyzer/build fixes, EF migrations, new abstractions - root-cause and proportionality discipline |
 | `dotnet-inspect` | Evidence-first .NET package and API investigation |
-| `blueprint-blazor` | Blazor UI with BlazorBlueprint (`Bb*` components); fetch LLM docs from blazorblueprintui.com/llms/ |
 
 ### Precedence (repository guidance wins)
 
@@ -54,7 +64,7 @@ UK English in documentation, comments, and user-facing text. Do not use the em d
 | Unclear which .NET specialist owns the work | `implementation-guardrails` for implementation; then `csharp-expert` (`dotnet` plugin) to pick the narrowest specialist | Invoke the specialist `csharp-expert` selects; skip `csharp-expert` when the request already names the target skill |
 | Pre-merge review | `code-review` | - |
 | Tests | `CONVENTIONS.md`, `.cursor/rules/testing.mdc` | `run-tests`, `platform-detection`, `code-testing`, `test-gap-analysis`, `testability-obstacle`, `assertion-quality`, `find-untested-sources`, `test-anti-patterns`; not `writing-mstest-tests` |
-| Blazor UI | `blueprint-blazor` | Plugin skills per [blazor.mdc](.cursor/rules/blazor.mdc); not `use-igniteui-blazor`, `create-blazor-project`, or `create-datadriven-aspnetcore` |
+| Blazor UI | `blazorblueprint` MCP (see above) | Plugin skills per [blazor.mdc](.cursor/rules/blazor.mdc); not `use-igniteui-blazor`, `create-blazor-project`, or `create-datadriven-aspnetcore` |
 | NuGet / CPM | Explicit user approval in this file | `convert-to-cpm` when maintaining `Directory.Packages.props` |
 | EF Core | ADRs + conventions | `optimizing-ef-core-queries` |
 | Aspire / AppHost | `aspire` plugin router + `dotnet-inspect` | - |
