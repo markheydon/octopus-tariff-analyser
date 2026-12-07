@@ -8,7 +8,7 @@ All Octopus data is retrieved through **[OctopusEnergy.Client](https://github.co
 
 ## Status
 
-The product is being bootstrapped: the solution builds and tests, but there is no supported CLI or release artifact yet. Product epics are in [ROADMAP.md](ROADMAP.md); v1 delivery slices (Spec Kit "spec of specs") are in [specs/v1-retrospective-agile-analysis/roadmap.md](specs/v1-retrospective-agile-analysis/roadmap.md). Goals and boundaries: [GOALS.md](GOALS.md), [SCOPE.md](SCOPE.md). How money totals and counterfactuals will be labelled: [docs/explanation/calculation-defaults.md](docs/explanation/calculation-defaults.md).
+The product is being bootstrapped: the solution builds and tests, but there is no supported CLI or release artifact yet. Product epics are in [ROADMAP.md](ROADMAP.md); v1 delivery slices (Spec Kit "spec of specs") are in [specs/retrospective-agile-analysis/roadmap.md](specs/retrospective-agile-analysis/roadmap.md). Goals and boundaries: [GOALS.md](GOALS.md), [SCOPE.md](SCOPE.md). How money totals and counterfactuals will be labelled: [docs/explanation/calculation-defaults.md](docs/explanation/calculation-defaults.md).
 
 ## Quick start
 
@@ -19,7 +19,7 @@ dotnet build Octopus.TariffAnalyser.slnx -c Release -warnaserror
 dotnet test Octopus.TariffAnalyser.slnx -c Release --no-build
 ```
 
-For live Octopus access during development, use a dashboard API key. Root [solo-vault.json](solo-vault.json) maps `OCTOPUS_ENERGY_API_KEY` to Key Vault secret `octopus-energy-api-key` (shared with other Mark Heydon Octopus tooling). Forks should point `vault` and secret names at their own Key Vault. The Dev Container includes Azure CLI and **Solo Dev Vault** (`sv`); after `az login`, run child commands with `sv run -- dotnet …` so the key is not exported to the shell. Never commit API key values.
+For live Octopus access during development, use a dashboard API key. Root [solo-vault.json](solo-vault.json) maps `OCTOPUS_ENERGY_API_KEY` to Key Vault secret `octopus-energy-api-key` (shared with other Mark Heydon Octopus tooling). Forks should point `vault` and secret names at their own Key Vault. The Dev Container includes Azure CLI and **Solo Dev Vault** (`sv`); after `az login`, wrap commands that need the key in `sv run` (no `--` separator), for example `sv run aspire secret set Parameters:octopus-api-key --envvar OCTOPUS_ENERGY_API_KEY --apphost src/Octopus.TariffAnalyser.AppHost --non-interactive`. After the parameter is stored, use plain `aspire start`; you do not need `sv run` for every Aspire command. Never commit API key values.
 
 ## Repository layout
 
@@ -39,7 +39,7 @@ For live Octopus access during development, use a dashboard API key. Root [solo-
 | `adr/` | Architectural decision records |
 | `solo-vault.json` | Local secret name mapping for Solo Dev Vault (forks customise) |
 
-**Template note:** This repo started from [csharp-oss-template-full](https://github.com/markheydon/csharp-oss-template-full) (Aspire, Spec Kit, xUnit v3). See [TEMPLATE.md](TEMPLATE.md) for template maintenance, optional stack removal, and Spec Kit `specify init` when you are ready to run a slice cycle.
+**Provenance:** This repository began from [csharp-oss-template-full](https://github.com/markheydon/csharp-oss-template-full) (Aspire, Spec Kit, xUnit v3).
 
 ## Licence
 

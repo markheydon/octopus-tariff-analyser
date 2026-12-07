@@ -1,0 +1,44 @@
+---
+description: Blazor UI conventions and skill routing for Razor components
+globs: "src/**/*.razor"
+alwaysApply: false
+---
+
+# Blazor UI
+
+Follow `CONVENTIONS.md` and `AGENTS.md`. For **BlazorBlueprint** (`Bb*` components), use the **`blazorblueprint` MCP** ([`.cursor/mcp.json`](../mcp.json)) and query its tools before guessing APIs. Repository guidance wins over portable **dotnet-blazor** plugin defaults.
+
+- UK English in user-facing strings.
+- Do not add NuGet packages without explicit user instruction.
+
+## Blazor Blueprint MCP
+
+Configured in [`.cursor/mcp.json`](../mcp.json). Use the `blazorblueprint` namespace.
+
+| When | MCP tool |
+| --- | --- |
+| Host setup, stylesheets, services, render modes | `get_setup` |
+| Find or look up a `Bb*` component API | `search_components`, then `get_component` |
+| Headless primitives, portal host, overlays | `get_primitive`, `get_patterns` |
+| Page or layout starting points | `list_blueprints`, `get_blueprint` |
+| Lucide or other icon names | `list_icon_libraries`, `validate_icon` |
+| Library version vs docs | `get_version` |
+
+Prefer `search_components` / `get_component` over inventing parameters. Check `list_blueprints` before building common layouts from scratch.
+
+## Skills (general Blazor)
+
+| When | Skill |
+| --- | --- |
+| General Blazor structure without BlazorBlueprint APIs | `author-component` (`dotnet-blazor` plugin) |
+| Multi-component UI features | `plan-ui-change` (`dotnet-blazor` plugin) |
+| Forms, validation, user input | `collect-user-input` (`dotnet-blazor` plugin) |
+| API calls, loading and error states | `fetch-and-send-data` (`dotnet-blazor` plugin) |
+| Shared state across components | `coordinate-components` (`dotnet-blazor` plugin) |
+| Prerendering handoff, duplicate loads, flicker | `support-prerendering` (`dotnet-blazor` plugin) |
+| JavaScript interop | `use-js-interop` (`dotnet-blazor` plugin) |
+| Authentication and authorization | `configure-auth` (`dotnet-blazor` plugin) |
+
+Do not use `use-igniteui-blazor`, `create-blazor-project`, or `create-datadriven-aspnetcore` for this application.
+
+**Scoped rules:** C# code-behind and services → [csharp.mdc](csharp.mdc). AppHost → [apphost.mdc](apphost.mdc). Tests → [testing.mdc](testing.mdc).

@@ -32,7 +32,7 @@ docs/
     └── calculation-defaults.md
 
 specs/
-└── v1-retrospective-agile-analysis/
+└── retrospective-agile-analysis/
     └── roadmap.md
 ```
 

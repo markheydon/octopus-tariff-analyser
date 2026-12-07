@@ -1,0 +1,64 @@
+@if (Report is null || IsPricedOutcome(Report.Outcome))
+{
+    return;
+}
+
+<BbAlert Variant="AlertVariant.Danger" data-slot="refusal-alert">
+    <BbAlertTitle>@Title</BbAlertTitle>
+    <BbAlertDescription>
+        <p>@Report.Message</p>
+        @if (Report.Outcome == ReportOutcome.MultipleAgreements)
+        {
+            <ul class="mt-2 list-disc pl-5">
+                @foreach (var agreement in Report.OverlappingAgreements)
+                {
+                    <li>@agreement.TariffCode (@agreement.RangeStart:dd MMM yyyy to @agreement.RangeEnd:dd MMM yyyy)</li>
+                }
+            </ul>
+        }
+        @if (Report.Outcome == ReportOutcome.ChooseAccount && Report.AccountNumbers.Count > 0)
+        {
+            <p class="mt-2">Choose an account below to continue.</p>
+        }
+        @if (Report.Outcome == ReportOutcome.ChooseMeter && Report.ImportMeters.Count > 0)
+        {
+            <p class="mt-2">Choose a meter below to continue.</p>
+        }
+        @if (Report.Outcome == ReportOutcome.NoPricedHalfHour && Report.UnmatchedHalfHourCount > 0)
+        {
+            <p class="mt-2">
+                @Report.UnmatchedHalfHourCount half-hour@(Report.UnmatchedHalfHourCount == 1 ? string.Empty : "s") unmatched
+                @if (Report.UnpricedConsumptionKwh > 0)
+                {
+                    <span> with @($"{Report.UnpricedConsumptionKwh:0.00}") kWh left unpriced.</span>
+                }
+                else
+                {
+                    <span>.</span>
+                }
+            </p>
+        }
+    </BbAlertDescription>
+</BbAlert>
+
+@code {
+    [Parameter]
+    public PeriodCostReport? Report { get; set; }
+
+    private string Title => Report?.Outcome switch
+    {
+        ReportOutcome.MultipleAgreements => "Several agreements apply",
+        ReportOutcome.NotAgile => "Not an Agile import agreement",
+        ReportOutcome.UnpublishedRates => "Rates not fully published",
+        ReportOutcome.NoPricedHalfHour => "No priced half-hours",
+        ReportOutcome.ApiFailure => "Could not load data",
+        ReportOutcome.RejectedRange => "Date range not accepted",
+        ReportOutcome.NoAccounts => "No accounts",
+        ReportOutcome.NoImportMeter => "No import meter",
+        ReportOutcome.NoAgileImportAgreement => "No Agile import agreement",
+        _ => "Report unavailable",
+    };
+
+    private static bool IsPricedOutcome(ReportOutcome outcome) =>
+        outcome is ReportOutcome.Complete or ReportOutcome.Incomplete;
+}

@@ -1,0 +1,58 @@
+@if (Report is null)
+{
+    return;
+}
+
+<BbCard Class="p-6 report-grid">
+    <div>
+        <BbBadge Variant="BadgeVariant.Outline">@Report.Label</BbBadge>
+        <p class="text-sm mt-2">@Report.VatBasis</p>
+        @if (Report.Agreement is { } agreement)
+        {
+            <p class="text-sm mt-1">
+                Tariff @agreement.TariffCode
+                (@agreement.CoverageStart:dd MMM yyyy to @agreement.CoverageEnd:dd MMM yyyy)
+            </p>
+        }
+        @if (Report.Coverage == PeriodCoverage.Incomplete)
+        {
+            <BbBadge Variant="BadgeVariant.Destructive" Class="mt-2">Incomplete period total</BbBadge>
+        }
+    </div>
+
+    <div class="summary-grid report-grid">
+        <SummaryFigure Label="Priced consumption" Value="@($"{Report.PricedConsumptionKwh:0.00} kWh")" />
+        <SummaryFigure Label="Energy cost (inc VAT)" Value="@FormatPounds(Report.EnergyCostPounds)" />
+        <SummaryFigure
+            Label="Standing charge (inc VAT)"
+            Value="@FormatPounds(Report.StandingChargePounds)"
+            Note="@($"{Report.StandingChargeDayCount} calendar days")" />
+        <SummaryFigure
+            Label="@(Report.Coverage == PeriodCoverage.Incomplete ? "Period total (incomplete)" : "Period total")"
+            Value="@FormatPounds(Report.PeriodTotalPounds)" />
+        <SummaryFigure
+            Label="Effective average unit rate"
+            Value="@FormatRate(Report.EffectiveAverageUnitRatePencePerKwh, Report.PricedConsumptionKwh)" />
+        @if (Report.UnmatchedHalfHourCount > 0)
+        {
+            <SummaryFigure
+                Label="Unmatched half-hours"
+                Value="@($"{Report.UnmatchedHalfHourCount}")" />
+        }
+        @if (Report.UnpricedConsumptionKwh > 0)
+        {
+            <SummaryFigure Label="Unpriced consumption" Value="@($"{Report.UnpricedConsumptionKwh:0.00} kWh")" />
+        }
+    </div>
+</BbCard>
+
+@code {
+    [Parameter]
+    public PeriodCostReport? Report { get; set; }
+
+    private static string FormatPounds(decimal? pounds) =>
+        pounds is { } p ? $"£{p:0.00}" : "-";
+
+    private static string FormatRate(decimal? pencePerKwh, decimal pricedKwh) =>
+        pricedKwh == 0 || pencePerKwh is null ? "Not applicable" : $"{pencePerKwh:0.00} p/kWh";
+}

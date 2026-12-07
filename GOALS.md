@@ -2,13 +2,23 @@
 
 **Project:** Octopus Tariff Analyser
 **Owner:** Mark Heydon
-**Last updated:** 4 December 2026
+**Last updated:** 6 December 2026
 
 ---
 
 ## Why This Exists
 
-Octopus Agile customers see volatile half-hourly prices and often wonder whether Agile has actually saved money compared with a simple flat-rate tariff or other Octopus products. This application uses real smart-meter consumption and published Agile (and alternative) rates to produce transparent, retrospective cost comparisons and clearly labelled counterfactuals.
+Octopus exposes a large amount of account, consumption, and tariff data. That volume, on its own, does not help a household. This application exists to turn that data into reports and features a customer can use: a clearer picture of how they use Octopus Agile, what that use cost, and enough evidence to decide for themselves whether to use less energy or keep household bills down.
+
+v1 does that retrospectively. Agile prices move every half-hour, and customers often wonder whether Agile has actually saved money compared with a simple flat-rate tariff or other Octopus products. The application uses real smart-meter consumption and published Agile (and alternative) rates to produce transparent historical costs, comparisons, and clearly labelled counterfactuals. Forecasting, load-shifting instructions, and tariff switching stay outside the product (see [SCOPE.md](SCOPE.md)).
+
+---
+
+## Customer value
+
+Every report, chart, and feature has to earn its place with the customer. It should help them understand their Agile usage or cost, or give them evidence for a decision about using less energy or reducing what they pay. Showing more of the Octopus feed, with no change in what the customer can understand or decide, does not meet this bar even when the data is available.
+
+This sits above individual slices. Later slices may add comparisons, breakdowns, or other views. Each one still has to answer a customer question about their own use of Agile.
 
 ---
 
@@ -25,6 +35,7 @@ Octopus Agile customers see volatile half-hourly prices and often wonder whether
 ## Success Looks Like
 
 - A customer (or contributor) can run the tool end-to-end with their dashboard API key and get understandable money totals with VAT basis stated (see [docs/explanation/calculation-defaults.md](docs/explanation/calculation-defaults.md)).
+- Each shipped report or feature answers a customer question about their Agile use or cost, and leaves them better able to decide whether to use less energy or reduce household bills.
 - Historical facts (what happened) are always distinguishable from counterfactuals (what the same consumption would have cost on another tariff).
 - The repository is a credible sample of building a real product on `OctopusEnergy.Client`.
 
@@ -43,7 +54,7 @@ Octopus Agile customers see volatile half-hourly prices and often wonder whether
 
 - Forecasting wholesale or Agile prices.
 - Personalised switch quotes, eligibility, or automated switching.
-- Gas, export, or non-electricity tariffs in epic E1 / initial v1 slices (see [ROADMAP.md](ROADMAP.md) and [specs/v1-retrospective-agile-analysis/roadmap.md](specs/v1-retrospective-agile-analysis/roadmap.md)).
+- Gas, export, or non-electricity tariffs in epic E1 / initial v1 slices (see [ROADMAP.md](ROADMAP.md) and [specs/retrospective-agile-analysis/roadmap.md](specs/retrospective-agile-analysis/roadmap.md)).
 - Replacing Octopus billing or official statements as the source of truth for charges.
 
 ---
@@ -53,3 +64,4 @@ Octopus Agile customers see volatile half-hourly prices and often wonder whether
 | Date | Change | Reason |
 |---|---|---|
 | 4 December 2026 | Initial product goals | Bootstrap from csharp-oss-template |
+| 6 December 2026 | Customer-value principle in Why This Exists, Customer value, and Success Looks Like | Reports and features must help a customer understand Agile use and cost, and decide for themselves about energy use and household bills |

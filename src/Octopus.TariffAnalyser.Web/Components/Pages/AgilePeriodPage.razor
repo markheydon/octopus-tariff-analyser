@@ -1,0 +1,238 @@
+@page "/"
+@rendermode InteractiveServer
+@inject AgilePeriodReportService ReportService
+
+@if (_initializing)
+{
+    <BbCard Class="p-6">
+        <BbSkeleton Class="h-6 w-64 mb-4" />
+        <BbSkeleton Class="h-32 w-full" />
+    </BbCard>
+}
+else
+{
+    <ReportRequestForm
+        AccountChoices="@_accountChoices"
+        ImportMeters="@_importMeters"
+        SelectedAccountNumber="@_selectedAccount"
+        SelectedAccountNumberChanged="OnAccountChangedAsync"
+        SelectedMeter="@_selectedMeter"
+        SelectedMeterChanged="OnMeterChangedAsync"
+        DateSelection="@_dateSelection"
+        IsLoadingDateBounds="@_loadingDateBounds"
+        IsBusy="@(_runningReport || _loadingMeters)"
+        IsRunningReport="@_runningReport"
+        OnSubmit="RunReportAsync" />
+
+    @if (_loadingMeters)
+    {
+        <ReportRunProgress
+            Title="Loading meters"
+            Detail="Fetching meters for the selected account." />
+    }
+    else if (_runningReport)
+    {
+        <ReportRunProgress />
+    }
+    else if (_blockingReport is not null && !IsPriced(_blockingReport.Outcome))
+    {
+        <RefusalAlert Report="@_blockingReport" />
+    }
+    else if (_runResult is not null)
+    {
+        var report = _runResult.Report;
+        if (IsPriced(report.Outcome))
+        {
+            <BbAlert Variant="AlertVariant.Default">
+                <BbAlertDescription>
+                    Historical Agile cost, including VAT. This is not an Octopus bill.
+                </BbAlertDescription>
+            </BbAlert>
+            <CostSummary Report="@report" />
+            @if (_runResult.DailyBars.Any(b => b.UnroundedEnergyCostPounds > 0))
+            {
+                <DailyEnergyChart Bars="@_runResult.DailyBars" />
+                <DayRateChart
+                    RangeStart="@_rangeStart"
+                    RangeEnd="@_rangeEnd"
+                    SelectedDay="@_selectedChartDay"
+                    SelectedDayChanged="OnChartDayChanged"
+                    Series="@_dayRateSeries" />
+            }
+        }
+        else if (report.Outcome == ReportOutcome.NoPricedHalfHour)
+        {
+            <RefusalAlert Report="@report" />
+        }
+        else
+        {
+            <RefusalAlert Report="@report" />
+        }
+    }
+}
+
+@code {
+    private bool _initializing = true;
+    private bool _loadingMeters;
+    private bool _loadingDateBounds;
+    private bool _runningReport;
+    private IReadOnlyList<AccountChoice> _accountChoices = [];
+    private IReadOnlyList<ImportMeter> _importMeters = [];
+    private string? _selectedAccount;
+    private ImportMeter? _selectedMeter;
+    private ReportDateSelection? _dateSelection;
+    private PeriodCostReport? _blockingReport;
+    private AgilePeriodRunResult? _runResult;
+    private DateOnly _rangeStart;
+    private DateOnly _rangeEnd;
+    private DateOnly _selectedChartDay;
+    private DayRateSeries? _dayRateSeries;
+
+    protected override async Task OnInitializedAsync()
+    {
+        var accounts = await ReportService.DiscoverAccountsAsync();
+        if (accounts.BlockingReport is not null)
+        {
+            _blockingReport = accounts.BlockingReport;
+            _accountChoices = accounts.Accounts;
+            _initializing = false;
+            return;
+        }
+
+        _accountChoices = accounts.Accounts;
+        var selectableAccounts = _accountChoices.Where(a => a.IsSelectable).ToList();
+        _selectedAccount = selectableAccounts.Count == 1 ? selectableAccounts[0].AccountNumber : null;
+        if (_selectedAccount is not null)
+        {
+            await LoadMetersAsync(_selectedAccount);
+        }
+
+        _initializing = false;
+    }
+
+    private async Task OnAccountChangedAsync(string? accountNumber)
+    {
+        _selectedAccount = accountNumber;
+        _selectedMeter = null;
+        _dateSelection = null;
+        _runResult = null;
+        _blockingReport = null;
+
+        if (string.IsNullOrWhiteSpace(accountNumber))
+        {
+            _importMeters = [];
+            return;
+        }
+
+        _loadingMeters = true;
+        await InvokeAsync(StateHasChanged);
+        await Task.Yield();
+
+        try
+        {
+            await LoadMetersAsync(accountNumber);
+        }
+        finally
+        {
+            _loadingMeters = false;
+        }
+    }
+
+    private async Task OnMeterChangedAsync(ImportMeter? meter)
+    {
+        _selectedMeter = meter;
+        _dateSelection = null;
+        _runResult = null;
+        if (meter is null || !MeterSelectability.IsSelectableImportElectricity(meter))
+        {
+            return;
+        }
+
+        await LoadDateSelectionAsync(meter);
+    }
+
+    private async Task LoadMetersAsync(string accountNumber)
+    {
+        var meters = await ReportService.DiscoverMetersAsync(accountNumber);
+        _importMeters = meters.ImportMeters;
+        if (meters.BlockingReport is not null)
+        {
+            _blockingReport = meters.BlockingReport;
+            _selectedMeter = null;
+            _dateSelection = null;
+            return;
+        }
+
+        _blockingReport = null;
+        var selectable = _importMeters.Where(MeterSelectability.IsSelectableImportElectricity).ToList();
+        _selectedMeter = selectable.Count == 1 ? selectable[0] : null;
+        if (_selectedMeter is not null)
+        {
+            await LoadDateSelectionAsync(_selectedMeter);
+        }
+    }
+
+    private async Task LoadDateSelectionAsync(ImportMeter meter)
+    {
+        if (_selectedAccount is null)
+        {
+            return;
+        }
+
+        _loadingDateBounds = true;
+        await InvokeAsync(StateHasChanged);
+        await Task.Yield();
+
+        try
+        {
+            _dateSelection = await ReportService.LoadDateSelectionAsync(_selectedAccount, meter);
+        }
+        finally
+        {
+            _loadingDateBounds = false;
+        }
+    }
+
+    private async Task RunReportAsync(AnalysisRequest request)
+    {
+        _runningReport = true;
+        _runResult = null;
+        _blockingReport = null;
+        await InvokeAsync(StateHasChanged);
+        await Task.Yield();
+
+        try
+        {
+            _runResult = await ReportService.RunReportAsync(request);
+            _rangeStart = request.StartDate;
+            _rangeEnd = request.EndDate;
+            _selectedChartDay = request.StartDate;
+            UpdateDayRateSeries();
+        }
+        finally
+        {
+            _runningReport = false;
+        }
+    }
+
+    private Task OnChartDayChanged(DateOnly day)
+    {
+        _selectedChartDay = day;
+        UpdateDayRateSeries();
+        return Task.CompletedTask;
+    }
+
+    private void UpdateDayRateSeries()
+    {
+        if (_runResult is null)
+        {
+            _dayRateSeries = null;
+            return;
+        }
+
+        _dayRateSeries = ReportChartSeries.BuildDayRateSeries(_selectedChartDay, _runResult.Slots);
+    }
+
+    private static bool IsPriced(ReportOutcome outcome) =>
+        outcome is ReportOutcome.Complete or ReportOutcome.Incomplete;
+}

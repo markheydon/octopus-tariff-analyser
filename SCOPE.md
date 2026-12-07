@@ -3,7 +3,7 @@
 **Project:** Octopus Tariff Analyser
 **Last updated:** 4 December 2026 (calculation defaults)
 
-Product direction: [ROADMAP.md](ROADMAP.md). v1 slice order and boundaries: [specs/v1-retrospective-agile-analysis/roadmap.md](specs/v1-retrospective-agile-analysis/roadmap.md).
+Product direction: [ROADMAP.md](ROADMAP.md). v1 slice order and boundaries: [specs/retrospective-agile-analysis/roadmap.md](specs/retrospective-agile-analysis/roadmap.md).
 
 ---
 

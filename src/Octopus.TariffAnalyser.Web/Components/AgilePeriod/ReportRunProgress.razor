@@ -1,0 +1,17 @@
+<BbCard Class="p-6" data-slot="report-run-progress">
+    <div class="report-run-progress">
+        <BbSpinner Size="SpinnerSize.Large" AriaLabel="In progress" />
+        <div>
+            <p class="report-run-progress-title">@Title</p>
+            <p class="report-run-progress-detail">@Detail</p>
+        </div>
+    </div>
+</BbCard>
+
+@code {
+    [Parameter]
+    public string Title { get; set; } = "Running report";
+
+    [Parameter]
+    public string Detail { get; set; } = "Loading consumption and Agile rates from Octopus. This can take a few seconds.";
+}
