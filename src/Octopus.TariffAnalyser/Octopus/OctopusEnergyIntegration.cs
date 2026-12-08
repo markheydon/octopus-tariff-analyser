@@ -356,8 +356,9 @@ public sealed class OctopusEnergyIntegration : IOctopusEnergyIntegration
             {
                 _ when IsAccessDenied(apiEx) => new AgilePeriodCostError(
                     AgilePeriodCostErrorKind.AccessDenied,
-                    "We could not open your Octopus account with the configured access. Check your API key and try again.",
-                    canRetry: true),
+                    "We could not open your Octopus accounts with your access. Check your access is set up to open your accounts and try again.",
+                    canRetry: true,
+                    useNeutralAccessWording: true),
                 _ => new AgilePeriodCostError(
                     AgilePeriodCostErrorKind.SupplierUnavailable,
                     "Octopus could not return the data needed just now. Please try again.",
@@ -369,8 +370,9 @@ public sealed class OctopusEnergyIntegration : IOctopusEnergyIntegration
         {
             return new AgilePeriodCostError(
                 AgilePeriodCostErrorKind.AccessDenied,
-                "We could not open your Octopus account with the configured access. Check your API key and try again.",
-                canRetry: true);
+                "We could not open your Octopus accounts with your access. Check your access is set up to open your accounts and try again.",
+                canRetry: true,
+                useNeutralAccessWording: true);
         }
 
         if (ex is OctopusEnergyHttpException or OctopusEnergyKrakenException)

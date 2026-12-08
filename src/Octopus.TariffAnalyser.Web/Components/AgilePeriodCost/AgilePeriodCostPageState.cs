@@ -44,16 +44,21 @@ public enum UiSessionState
 /// </summary>
 public sealed class AgilePeriodCostPageCoordinator : IAsyncDisposable
 {
-    private static readonly TimeSpan PreparationTimeout = TimeSpan.FromSeconds(30);
+    private static readonly TimeSpan DefaultPreparationTimeout = TimeSpan.FromSeconds(30);
 
     private readonly IAgilePeriodCostService _service;
     private readonly IAnalysisPeriodPresets _presets;
+    private readonly TimeSpan _preparationTimeout;
     private CancellationTokenSource? _loadCts;
 
-    public AgilePeriodCostPageCoordinator(IAgilePeriodCostService service, IAnalysisPeriodPresets presets)
+    public AgilePeriodCostPageCoordinator(
+        IAgilePeriodCostService service,
+        IAnalysisPeriodPresets presets,
+        TimeSpan? preparationTimeout = null)
     {
         _service = service;
         _presets = presets;
+        _preparationTimeout = preparationTimeout ?? DefaultPreparationTimeout;
     }
 
     public UiSessionState SessionState { get; private set; } = UiSessionState.LoadingAccountList;
@@ -524,7 +529,7 @@ public sealed class AgilePeriodCostPageCoordinator : IAsyncDisposable
         _loadCts?.Cancel();
         _loadCts?.Dispose();
         _loadCts = CancellationTokenSource.CreateLinkedTokenSource(outerToken);
-        _loadCts.CancelAfter(PreparationTimeout);
+        _loadCts.CancelAfter(_preparationTimeout);
         return _loadCts.Token;
     }
 

@@ -1,4 +1,6 @@
+using System.Net;
 using NSubstitute;
+using Octopus.TariffAnalyser.AgilePeriodCost.Errors;
 using Octopus.TariffAnalyser.Octopus;
 using OctopusEnergy.Client;
 using OctopusEnergy.Client.Models.Accounts;
@@ -10,6 +12,26 @@ namespace Octopus.TariffAnalyser.Tests.Octopus;
 
 public sealed class OctopusEnergyIntegrationMappingTests
 {
+    [Fact]
+    public async Task GetAccountsAsync_AccessDenied_UsesNeutralAccessWording()
+    {
+        var client = Substitute.For<IOctopusEnergyClient>();
+        var viewer = Substitute.For<IViewerService>();
+        client.Viewer.Returns(viewer);
+        viewer.GetViewerAsync(Arg.Any<CancellationToken>())
+            .Returns(Task.FromException<ViewerDetail>(
+                new OctopusEnergyHttpException(HttpStatusCode.Unauthorized, "Unauthorized")));
+
+        var integration = new OctopusEnergyIntegration(client);
+        var result = await integration.GetAccountsAsync(CancellationToken.None);
+
+        Assert.False(result.IsSuccess);
+        Assert.Equal(AgilePeriodCostErrorKind.AccessDenied, result.Error!.Kind);
+        Assert.True(result.Error.CanRetry);
+        Assert.True(result.Error.UseNeutralAccessWording);
+        AssertNeutralAccessCopy(result.Error.Message);
+    }
+
     [Fact]
     public async Task GetAccountsAsync_SdkAccountWithAddress_MapsDisplayAddress()
     {
@@ -106,5 +128,12 @@ public sealed class OctopusEnergyIntegrationMappingTests
         Assert.All(
             result.Value.Where(m => m.MeterPointIdentifier != "111"),
             m => Assert.False(m.CanCostAgileImport));
+    }
+
+    private static void AssertNeutralAccessCopy(string message)
+    {
+        Assert.DoesNotContain("API", message, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("key", message, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("token", message, StringComparison.OrdinalIgnoreCase);
     }
 }

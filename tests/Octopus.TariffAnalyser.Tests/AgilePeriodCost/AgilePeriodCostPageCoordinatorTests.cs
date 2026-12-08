@@ -1,4 +1,5 @@
 using NSubstitute;
+using NSubstitute.Core;
 using Octopus.TariffAnalyser.AgilePeriodCost;
 using Octopus.TariffAnalyser.AgilePeriodCost.Errors;
 using Octopus.TariffAnalyser.Web.Components.AgilePeriodCost;
@@ -7,6 +8,8 @@ namespace Octopus.TariffAnalyser.Tests.AgilePeriodCost;
 
 public sealed class AgilePeriodCostPageCoordinatorTests
 {
+    private static readonly TimeSpan FastPreparationTimeout = TimeSpan.FromMilliseconds(50);
+
     private readonly IAgilePeriodCostService _service = Substitute.For<IAgilePeriodCostService>();
     private readonly IAnalysisPeriodPresets _presets = new AnalysisPeriodPresets();
 
@@ -85,6 +88,56 @@ public sealed class AgilePeriodCostPageCoordinatorTests
     }
 
     [Fact]
+    public async Task InitializeAsync_AccountListTimeout_MapsPreparationTimedOutForAccountList()
+    {
+        _service.GetAccountsAsync(Arg.Any<CancellationToken>())
+            .Returns(HangUntilCancelled<IReadOnlyList<AccountSummary>>);
+
+        var coordinator = CreateCoordinatorWithFastTimeout();
+        await coordinator.InitializeAsync(TestContext.Current.CancellationToken);
+
+        Assert.Equal(UiSessionState.AccountListMessageOnly, coordinator.SessionState);
+        AssertPreparationTimedOut(coordinator.FailureError, PreparationRetryStep.AccountList);
+    }
+
+    [Fact]
+    public async Task InitializeAsync_MeterListTimeout_MapsPreparationTimedOutForMeterList()
+    {
+        const string account = "A-1";
+        _service.GetAccountsAsync(Arg.Any<CancellationToken>())
+            .Returns(Result<IReadOnlyList<AccountSummary>>.Success([new AccountSummary(account, "1 Road")]));
+        _service.GetMetersAsync(account, Arg.Any<CancellationToken>())
+            .Returns(HangUntilCancelled<IReadOnlyList<MeterSummary>>);
+
+        var coordinator = CreateCoordinatorWithFastTimeout();
+        await coordinator.InitializeAsync(TestContext.Current.CancellationToken);
+
+        Assert.Equal(UiSessionState.MeterListFailed, coordinator.SessionState);
+        AssertPreparationTimedOut(coordinator.FailureError, PreparationRetryStep.MeterList);
+    }
+
+    [Fact]
+    public async Task CommitPeriodRangeAsync_PeriodCostTimeout_MapsPreparationTimedOutForPeriodCost()
+    {
+        const string account = "A-1";
+        const string meter = "M-1";
+        SetupTwoMeterAccount(account, meter, "M-2");
+        var period = new AnalysisPeriod(new DateOnly(2024, 6, 1), new DateOnly(2024, 6, 15));
+        _service.GetDefaultPeriodAsync(account, meter, Arg.Any<CancellationToken>())
+            .Returns(Result<AnalysisPeriod>.Success(period));
+        _service.GetPeriodCostAsync(Arg.Any<AgilePeriodCostRequest>(), Arg.Any<CancellationToken>())
+            .Returns(HangUntilCancelled<PeriodCostResult>);
+
+        var coordinator = CreateCoordinatorWithFastTimeout();
+        await coordinator.InitializeAsync(TestContext.Current.CancellationToken);
+        await coordinator.SelectMeterAsync(meter, TestContext.Current.CancellationToken);
+        await coordinator.CommitPeriodRangeAsync(period.StartDate, period.EndDate, TestContext.Current.CancellationToken);
+
+        Assert.Equal(UiSessionState.PeriodCostRetryableFailure, coordinator.SessionState);
+        AssertPreparationTimedOut(coordinator.FailureError, PreparationRetryStep.PeriodCost);
+    }
+
+    [Fact]
     public async Task RetryAsync_MeterListFailure_OnlyReloadsMeters()
     {
         const string account = "A-1";
@@ -110,6 +163,29 @@ public sealed class AgilePeriodCostPageCoordinatorTests
         Assert.Equal(UiSessionState.SelectorsIdle, coordinator.SessionState);
         await _service.Received(1).GetAccountsAsync(Arg.Any<CancellationToken>());
         await _service.Received(2).GetMetersAsync(account, Arg.Any<CancellationToken>());
+    }
+
+    private AgilePeriodCostPageCoordinator CreateCoordinatorWithFastTimeout() =>
+        new(_service, _presets, FastPreparationTimeout);
+
+    private static Task<Result<T>> HangUntilCancelled<T>(CallInfo callInfo)
+    {
+        var cancellationToken = callInfo.Arg<CancellationToken>();
+        return HangUntilCancelledAsync<T>(cancellationToken);
+    }
+
+    private static async Task<Result<T>> HangUntilCancelledAsync<T>(CancellationToken cancellationToken)
+    {
+        await Task.Delay(Timeout.Infinite, cancellationToken).ConfigureAwait(false);
+        throw new InvalidOperationException("HangUntilCancelled should have been cancelled.");
+    }
+
+    private static void AssertPreparationTimedOut(AgilePeriodCostError? error, PreparationRetryStep expectedStep)
+    {
+        Assert.NotNull(error);
+        Assert.Equal(AgilePeriodCostErrorKind.PreparationTimedOut, error.Kind);
+        Assert.Equal(expectedStep, error.RetryStep);
+        Assert.True(error.CanRetry);
     }
 
     private void SetupTwoMeterAccount(string account, string meter1, string meter2)

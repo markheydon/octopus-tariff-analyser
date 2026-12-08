@@ -221,3 +221,8 @@ src/Octopus.TariffAnalyser.Web/Components/AgilePeriodCost/PeriodControls.razor
 - Package versions stay in [Directory.Packages.props](../../Directory.Packages.props)
 - FR-025 exclusions unchanged
 - SC-001 (one-minute UX) is validated manually in T081 and [quickstart.md](./quickstart.md); not an automated CI gate
+
+## Phase 6: Convergence
+
+- [X] T084 Replace `AccessDenied` user-visible messages in `src/Octopus.TariffAnalyser/Octopus/OctopusEnergyIntegration.cs` `MapException` with neutral access wording that does not use API, key, or token labels per FR-022 and constitution VI; add a façade unit test asserting retryable access-denied copy contains no API/key/token labels (contradicts)
+- [X] T085 Add `AgilePeriodCostPageCoordinator` unit tests in `tests/Octopus.TariffAnalyser.Tests/AgilePeriodCost/AgilePeriodCostPageCoordinatorTests.cs` that when a preparation step exceeds the 30 second watchdog the coordinator maps to `PreparationTimedOut` with the correct `PreparationRetryStep` per T083, SC-006, and constitution VIII (partial)
