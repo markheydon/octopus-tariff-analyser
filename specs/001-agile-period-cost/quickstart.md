@@ -41,6 +41,10 @@ sv run dotnet run --project src/Octopus.TariffAnalyser.AppHost
 
 Do not commit parameter values. Do not paste the API key into chat or screenshots.
 
+## Deployment boundary
+
+v1 has no end-user sign-in; the server holds one Octopus API key. Treat the web UI as **single-operator, trusted-network only** unless you add an access gate. The AppHost exposes external HTTP endpoints for local development convenience; do not expose that URL on the public internet without network controls or authentication.
+
 ### Without Vault (local only)
 
 User secrets or AppHost `appsettings.Development.json`:

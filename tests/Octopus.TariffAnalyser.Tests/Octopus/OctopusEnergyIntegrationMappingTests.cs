@@ -1,11 +1,14 @@
 using System.Net;
 using NSubstitute;
+using Octopus.TariffAnalyser.AgilePeriodCost;
 using Octopus.TariffAnalyser.AgilePeriodCost.Errors;
 using Octopus.TariffAnalyser.Octopus;
 using OctopusEnergy.Client;
 using OctopusEnergy.Client.Models.Accounts;
+using OctopusEnergy.Client.Models.Consumption;
 using OctopusEnergy.Client.Models.Viewer;
 using OctopusEnergy.Client.Services.Accounts;
+using OctopusEnergy.Client.Services.Consumption;
 using OctopusEnergy.Client.Services.Viewer;
 
 namespace Octopus.TariffAnalyser.Tests.Octopus;
@@ -128,6 +131,106 @@ public sealed class OctopusEnergyIntegrationMappingTests
         Assert.All(
             result.Value.Where(m => m.MeterPointIdentifier != "111"),
             m => Assert.False(m.CanCostAgileImport));
+    }
+
+    [Fact]
+    public async Task GetElectricityMeterAsync_MultipleSerials_ReturnsWrongMeterKind()
+    {
+        var client = Substitute.For<IOctopusEnergyClient>();
+        var accounts = Substitute.For<IAccountService>();
+        client.Accounts.Returns(accounts);
+
+        const string mpan = "111";
+        var property = new AccountProperty
+        {
+            ElectricityMeterPoints =
+            [
+                new ElectricityMeterPoint
+                {
+                    Mpan = mpan,
+                    IsExport = false,
+                    Meters =
+                    [
+                        new ElectricityMeter { SerialNumber = "OLD" },
+                        new ElectricityMeter { SerialNumber = "NEW" },
+                    ],
+                    Agreements = [],
+                },
+            ],
+        };
+
+        accounts.GetAsync("A-1", Arg.Any<CancellationToken>())
+            .Returns(new Account { Number = "A-1", Properties = [property] });
+
+        var integration = new OctopusEnergyIntegration(client);
+        var result = await integration.GetElectricityMeterAsync("A-1", mpan, CancellationToken.None);
+
+        Assert.False(result.IsSuccess);
+        Assert.Equal(AgilePeriodCostErrorKind.WrongMeterKind, result.Error!.Kind);
+    }
+
+    [Fact]
+    public async Task GetElectricityConsumptionAsync_DuplicateIntervalStart_ReturnsUnexpectedRetryable()
+    {
+        var client = Substitute.For<IOctopusEnergyClient>();
+        var accounts = Substitute.For<IAccountService>();
+        var consumptionService = Substitute.For<IConsumptionService>();
+        client.Accounts.Returns(accounts);
+        client.Consumption.Returns(consumptionService);
+
+        const string mpan = "111";
+        const string serial = "E1";
+        var property = new AccountProperty
+        {
+            ElectricityMeterPoints =
+            [
+                new ElectricityMeterPoint
+                {
+                    Mpan = mpan,
+                    IsExport = false,
+                    Meters = [new ElectricityMeter { SerialNumber = serial }],
+                    Agreements = [],
+                },
+            ],
+        };
+
+        accounts.GetAsync("A-1", Arg.Any<CancellationToken>())
+            .Returns(new Account { Number = "A-1", Properties = [property] });
+
+        var intervalStart = new DateTimeOffset(2024, 6, 1, 0, 0, 0, TimeSpan.Zero);
+        var interval = new ConsumptionInterval
+        {
+            IntervalStart = intervalStart,
+            Consumption = 1m,
+        };
+
+        consumptionService
+            .ListElectricityAsync(
+                Arg.Any<ElectricityMeterPoint>(),
+                serial,
+                Arg.Any<ConsumptionListRequest>(),
+                Arg.Any<CancellationToken>())
+            .Returns(DuplicateIntervals(interval));
+
+        var integration = new OctopusEnergyIntegration(client);
+        var period = new AnalysisPeriod(new DateOnly(2024, 6, 1), new DateOnly(2024, 6, 1));
+        var result = await integration.GetElectricityConsumptionAsync(
+            "A-1",
+            mpan,
+            serial,
+            period,
+            CancellationToken.None);
+
+        Assert.False(result.IsSuccess);
+        Assert.Equal(AgilePeriodCostErrorKind.Unexpected, result.Error!.Kind);
+        Assert.True(result.Error.CanRetry);
+    }
+
+    private static async IAsyncEnumerable<ConsumptionInterval> DuplicateIntervals(ConsumptionInterval interval)
+    {
+        yield return interval;
+        yield return interval;
+        await Task.CompletedTask;
     }
 
     private static void AssertNeutralAccessCopy(string message)

@@ -103,9 +103,21 @@ public sealed class OctopusEnergyIntegration : IOctopusEnergyIntegration
                         canRetry: false));
             }
 
-            var serial = electricity.Meters.Count > 0
-                ? electricity.Meters[0].SerialNumber
-                : throw new OctopusEnergyRequestException("No meter serial number is available for this MPAN.");
+            if (electricity.Meters.Count == 0)
+            {
+                throw new OctopusEnergyRequestException("No meter serial number is available for this MPAN.");
+            }
+
+            if (electricity.Meters.Count > 1)
+            {
+                return Result<MeterAgreementsSnapshot>.Failure(
+                    new AgilePeriodCostError(
+                        AgilePeriodCostErrorKind.WrongMeterKind,
+                        "This electricity meter has more than one serial number. The tool cannot choose which register to use yet.",
+                        canRetry: false));
+            }
+
+            var serial = electricity.Meters[0].SerialNumber;
 
             var agreements = electricity.Agreements.Select(MapAgreement).ToList();
             return Result<MeterAgreementsSnapshot>.Success(

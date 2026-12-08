@@ -246,20 +246,6 @@ public sealed class AgilePeriodCostPageCoordinator : IAsyncDisposable
         await PrefillDefaultPeriodAsync(cancellationToken).ConfigureAwait(false);
     }
 
-    public async Task ApplyPresetAsync(PresetKind kind, CancellationToken cancellationToken = default)
-    {
-        if (!CanRunAgileCost)
-        {
-            return;
-        }
-
-        ClearCostPresentation();
-        var period = _presets.Compute(kind, PeriodEnd, UkCalendar.Yesterday);
-        PeriodStart = period.StartDate;
-        PeriodEnd = period.EndDate;
-        await StartPeriodCostAsync(period.StartDate, period.EndDate, cancellationToken).ConfigureAwait(false);
-    }
-
     public Task CommitPeriodRangeAsync(DateOnly start, DateOnly end, CancellationToken cancellationToken = default)
     {
         PeriodStart = start;
