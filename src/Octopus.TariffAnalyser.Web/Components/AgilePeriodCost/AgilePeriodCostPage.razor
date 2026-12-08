@@ -23,33 +23,33 @@
     }
     else
     {
-        @if (_coordinator.SessionState == UiSessionState.Failed && _coordinator.FailureError is { } failure)
-        {
-            <BbAlert Variant="AlertVariant.Danger" AccentBorder="true">
-                <ChildContent>
-                    <BbAlertTitle>Something went wrong</BbAlertTitle>
-                    <BbAlertDescription>@failure.Message</BbAlertDescription>
-                </ChildContent>
-            </BbAlert>
-            @if (failure.CanRetry)
-            {
-                <BbButton OnClick="RetryAsync">Try again</BbButton>
-            }
-        }
-
         @if (_coordinator.SessionState == UiSessionState.LoadingMeters)
         {
             <SelectorLoadingPlaceholder />
         }
         else
         {
-            <AccountMeterSelectors Accounts="_coordinator.Accounts"
-                                   Meters="_coordinator.Meters"
-                                   SelectedAccountNumber="_coordinator.SelectedAccountNumber"
-                                   SelectedMeterPointIdentifier="_coordinator.SelectedMeterPointIdentifier"
-                                   Disabled="_coordinator.InputsDisabled"
+            <AccountMeterSelectors Accounts="@_coordinator.Accounts"
+                                   Meters="@_coordinator.Meters"
+                                   SelectedAccountNumber="@_coordinator.SelectedAccountNumber"
+                                   SelectedMeterPointIdentifier="@_coordinator.SelectedMeterPointIdentifier"
+                                   Disabled="@_coordinator.InputsDisabled"
                                    AccountChanged="OnAccountChangedAsync"
                                    MeterChanged="OnMeterChangedAsync" />
+        }
+
+        @if (TryGetStatusAlert(_coordinator, out var statusTitle, out var statusMessage, out var statusRetry))
+        {
+            <BbAlert Variant="AlertVariant.Danger" AccentBorder="true">
+                <ChildContent>
+                    <BbAlertTitle>@statusTitle</BbAlertTitle>
+                    <BbAlertDescription>@statusMessage</BbAlertDescription>
+                </ChildContent>
+            </BbAlert>
+            @if (statusRetry is not null)
+            {
+                <BbButton OnClick="@(() => statusRetry!())">Try again</BbButton>
+            }
         }
 
         @if (_coordinator.ShowNoEligibleImportNotice)
@@ -58,13 +58,13 @@
         }
         else if (_coordinator.ShowWrongMeterNotice)
         {
-            <WrongMeterKindNotice Meter="_coordinator.SelectedMeter" />
+            <WrongMeterKindNotice Meter="@_coordinator.SelectedMeter" />
         }
         else if (_coordinator.CanRunAgileCost)
         {
-            <PeriodControls Start="_coordinator.PeriodStart"
-                            End="_coordinator.PeriodEnd"
-                            Disabled="_coordinator.InputsDisabled"
+            <PeriodControls Start="@_coordinator.PeriodStart"
+                            End="@_coordinator.PeriodEnd"
+                            Disabled="@_coordinator.InputsDisabled"
                             ShowDefaultLink="true"
                             PresetsService="PeriodPresets"
                             PeriodChanged="OnPeriodChangedAsync"
@@ -83,6 +83,19 @@
                     </ChildContent>
                 </BbAlert>
             }
+            else if (_coordinator.SessionState == UiSessionState.Failed && _coordinator.FailureError is { } costFailure)
+            {
+                <BbAlert Variant="AlertVariant.Danger" AccentBorder="true">
+                    <ChildContent>
+                        <BbAlertTitle>Could not prepare your Agile cost</BbAlertTitle>
+                        <BbAlertDescription>@costFailure.Message</BbAlertDescription>
+                    </ChildContent>
+                </BbAlert>
+                @if (costFailure.CanRetry)
+                {
+                    <BbButton OnClick="RetryCostAsync">Try again</BbButton>
+                }
+            }
 
             @if (_coordinator.SessionState == UiSessionState.LoadingCost)
             {
@@ -93,8 +106,8 @@
                 <PeriodCostSummary Result="cost" />
                 <IncompletePeriodNotice Result="cost" />
                 <DailyPeriodChart Result="cost"
-                                  PeriodStart="_coordinator.PeriodStart"
-                                  PeriodEnd="_coordinator.PeriodEnd" />
+                                  PeriodStart="@_coordinator.PeriodStart"
+                                  PeriodEnd="@_coordinator.PeriodEnd" />
                 <GapSummaries Result="cost" />
                 <p class="bb:text-sm bb:text-muted-foreground">@PeriodCostResult.VatDisclaimer</p>
             }
@@ -124,6 +137,71 @@
         }
     }
 
+    /// <summary>
+    /// One status alert after selectors (account load failure, empty account list, or pre-period data errors).
+    /// Cost-period errors while <see cref="AgilePeriodCostPageCoordinator.CanRunAgileCost"/> are shown separately.
+    /// </summary>
+    private static bool TryGetStatusAlert(
+        AgilePeriodCostPageCoordinator coordinator,
+        out string title,
+        out string message,
+        out Func<Task>? retry)
+    {
+        if (coordinator.CanRunAgileCost)
+        {
+            title = string.Empty;
+            message = string.Empty;
+            retry = null;
+            return false;
+        }
+
+        if (coordinator.SessionState == UiSessionState.Failed && coordinator.FailureError is { } failure)
+        {
+            title = coordinator.Accounts.Count == 0
+                ? "Something went wrong"
+                : "Could not load your data";
+            message = failure.Message;
+            retry = failure.CanRetry
+                ? () => !string.IsNullOrEmpty(coordinator.SelectedMeterPointIdentifier)
+                    ? coordinator.RetryCostAsync()
+                    : coordinator.RetryAsync()
+                : null;
+            return true;
+        }
+
+        if (coordinator.BlockingError is { Kind: AgilePeriodCostErrorKind.AgreementOverlap })
+        {
+            title = string.Empty;
+            message = string.Empty;
+            retry = null;
+            return false;
+        }
+
+        if (coordinator.BlockingError is { } blocking)
+        {
+            title = "Cannot show a total";
+            message = blocking.Message;
+            retry = null;
+            return true;
+        }
+
+        if (coordinator.SessionState == UiSessionState.Ready
+            && coordinator.FailureError is null
+            && coordinator.Accounts.Count == 0)
+        {
+            title = "No accounts found";
+            message =
+                "This API key did not return any Octopus accounts. Check the key can open your accounts and try again.";
+            retry = () => coordinator.RetryAsync();
+            return true;
+        }
+
+        title = string.Empty;
+        message = string.Empty;
+        retry = null;
+        return false;
+    }
+
     private void OnCoordinatorStateChanged() => InvokeAsync(StateHasChanged);
 
     private Task OnAccountChangedAsync(string? accountNumber) =>
@@ -138,6 +216,8 @@
     private Task RestoreDefaultAsync() => _coordinator!.RestoreDefaultPeriodAsync();
 
     private Task RetryAsync() => _coordinator!.RetryAsync();
+
+    private Task RetryCostAsync() => _coordinator!.RetryCostAsync();
 
     public async ValueTask DisposeAsync()
     {

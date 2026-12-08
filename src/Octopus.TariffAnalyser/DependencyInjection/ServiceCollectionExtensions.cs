@@ -10,7 +10,8 @@ namespace Octopus.TariffAnalyser.DependencyInjection;
 public static class ServiceCollectionExtensions
 {
     /// <summary>
-    /// Adds Agile period cost application services. Call after <c>AddOctopusEnergyClient</c> in the web host.
+    /// Adds Agile period cost application services. Call after <see cref="OctopusEnergy.Client.IOctopusEnergyClient"/> is registered in the web host
+    /// (see <c>Program.cs</c>; manual registration while octopus-energy-dotnet#122 blocks <c>AddOctopusEnergyClient</c> for GraphQL viewer auth).
     /// </summary>
     public static IServiceCollection AddAgilePeriodCostCore(this IServiceCollection services)
     {

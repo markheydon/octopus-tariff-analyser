@@ -81,10 +81,12 @@ public sealed class AgilePeriodCostPageCoordinator : IAsyncDisposable
         SelectedMeter is { IsSelectableForAgileCost: false } meter
         && (meter.FuelLabel is "Gas" or "Electricity export");
 
+    /// <summary>
+    /// Eligible import meter chosen; period controls and cost UI may be shown (FR-023).
+    /// Period dates are filled before <see cref="GetPeriodCostAsync"/> runs.
+    /// </summary>
     public bool CanRunAgileCost =>
         SelectedMeter is { IsSelectableForAgileCost: true }
-        && PeriodStart is not null
-        && PeriodEnd is not null
         && !ShowNoEligibleImportNotice;
 
     public bool InputsDisabled => SessionState == UiSessionState.LoadingCost;
@@ -99,6 +101,29 @@ public sealed class AgilePeriodCostPageCoordinator : IAsyncDisposable
         FailureError = null;
         BlockingError = null;
         await InitializeAsync(cancellationToken).ConfigureAwait(false);
+    }
+
+    /// <summary>Retries cost load without clearing account and meter selection (FR-022).</summary>
+    public async Task RetryCostAsync(CancellationToken cancellationToken = default)
+    {
+        FailureError = null;
+        BlockingError = null;
+        PeriodCost = null;
+
+        if (PeriodStart is not null && PeriodEnd is not null
+            && SelectedMeter is { IsSelectableForAgileCost: true }
+            && !ShowNoEligibleImportNotice)
+        {
+            await SetPeriodAndLoadCostAsync(PeriodStart.Value, PeriodEnd.Value, cancellationToken).ConfigureAwait(false);
+            return;
+        }
+
+        if (SelectedMeter is { IsSelectableForAgileCost: true }
+            && !string.IsNullOrEmpty(SelectedAccountNumber)
+            && !string.IsNullOrEmpty(SelectedMeterPointIdentifier))
+        {
+            await LoadDefaultPeriodAndCostAsync(cancellationToken).ConfigureAwait(false);
+        }
     }
 
     public async Task SelectAccountAsync(string? accountNumber, CancellationToken cancellationToken = default)
@@ -245,6 +270,10 @@ public sealed class AgilePeriodCostPageCoordinator : IAsyncDisposable
         var result = await _service.GetAccountsAsync(token).ConfigureAwait(false);
         if (!result.IsSuccess)
         {
+            Accounts = Array.Empty<AccountSummary>();
+            Meters = Array.Empty<MeterSummary>();
+            SelectedAccountNumber = null;
+            SelectedMeterPointIdentifier = null;
             SessionState = UiSessionState.Failed;
             FailureError = result.Error;
             Notify();

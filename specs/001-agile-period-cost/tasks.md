@@ -218,3 +218,7 @@ src/Octopus.TariffAnalyser.Web/Components/AgilePeriodCost/GapSummaries.razor
 ## Phase 6: Convergence
 
 - [X] T059 Enable gas and electricity export meter selection in `AccountMeterSelectors.razor` (disable only never-on-Agile import rows per FR-014) so choosing them surfaces `WrongMeterKindNotice` without starting Agile cost per FR-014 / US2/AC4 (`contradicts`)
+
+## Phase 7: Convergence
+
+- [X] T060 Align Octopus client host registration docs with `Program.cs` manual `IOctopusEnergyClient` workaround for octopus-energy-dotnet#122: update [research.md](./research.md), [quickstart.md](./quickstart.md), and `AddAgilePeriodCostCore` XML in `src/Octopus.TariffAnalyser/DependencyInjection/ServiceCollectionExtensions.cs` so they no longer require `AddOctopusEnergyClient` where the workaround applies per T020 and plan Octopus boundary (`partial`)
