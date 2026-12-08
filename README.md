@@ -12,7 +12,7 @@ The product is being bootstrapped: goals, scope, calculation rules, and delivery
 
 ## Quick start
 
-Use the [.NET 10 SDK](https://dotnet.microsoft.com/download) pinned in [global.json](global.json), or open the [Dev Container](.devcontainer/devcontainer.json) in VS Code or GitHub Codespaces (Aspire CLI, Spec Kit, Azure CLI, and Solo Dev Vault are pre-installed).
+Use the [.NET 10 SDK](https://dotnet.microsoft.com/download) pinned in [global.json](global.json), or open the [Dev Container](.devcontainer/devcontainer.json) in VS Code or GitHub Codespaces (Aspire CLI, Spec Kit, Azure CLI, Solo Dev Vault, and Playwright Agent CLI for coding agents are pre-installed). After changing Dev Container setup, **Rebuild Container** so `postCreateCommand` runs.
 
 After the first projects are added under `src/` and `tests/` and referenced from [Octopus.TariffAnalyser.slnx](Octopus.TariffAnalyser.slnx), verify locally:
 

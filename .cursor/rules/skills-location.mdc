@@ -18,5 +18,6 @@ Project-authored agent skills live in `.agents/skills/`. Cursor plugin skills lo
 | `**/*.md` (except `adr/`) | [markdown.mdc](markdown.mdc) | `project-documentation` |
 | `adr/*.md` | [adr.mdc](adr.mdc) | `create-architectural-decision-record` |
 | `specs/**` | (no glob rule) | Spec Kit: `.cursor/skills/speckit-*` via `/speckit-*` or [do-implement](../commands/do-implement.md) commands |
+| Blazor UI verification (optional) | [blazor.mdc](blazor.mdc) | `interactive-app-verification` (`.agents/skills/`) + `playwright-cli` (`~/.agents/skills/`, Dev Container postCreate) |
 
 Precedence and the full plugin catalogue: [`AGENTS.md`](../../AGENTS.md) (Skills).

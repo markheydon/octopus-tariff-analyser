@@ -33,6 +33,7 @@ Technology choices are recorded in [plan/tech-stack.md](plan/tech-stack.md).
 | Aspire workflow bundle | `aspire-skills/aspire` |
 | Spec Kit | `.cursor/skills/speckit-*` under [`.cursor/skills/`](.cursor/skills/) |
 | `dotnet-inspect` companion | Vendored [`.agents/skills/dotnet-inspect/`](.agents/skills/dotnet-inspect/) ([richlander/dotnet-inspect](https://github.com/richlander/dotnet-inspect)); separate from the Microsoft plugin bundles |
+| Playwright Agent CLI skill | `~/.agents/skills/playwright-cli/` (installed by `.devcontainer/install-playwright-agent-cli.sh`; Microsoft-maintained) |
 | Blazor Blueprint MCP | `blazorblueprint` namespace via [`.cursor/mcp.json`](.cursor/mcp.json) (`@blazorblueprint/mcp`) |
 
 ### MCP servers
@@ -54,6 +55,7 @@ Typical workflow: `get_setup` (once per app), then `search_components` / `get_co
 | `code-review` | PR or branch review before merge (see `.cursor/commands/loop-code-review.md`) |
 | `implementation-guardrails` | Non-trivial implementation, refactors, analyzer/build fixes, EF migrations, new abstractions - root-cause and proportionality discipline |
 | `dotnet-inspect` | Evidence-first .NET package and API investigation |
+| `interactive-app-verification` | Verify the running Blazor app with `playwright-cli` after UI or behaviour changes (read `playwright-cli` skill for commands) |
 
 ### Precedence (repository guidance wins)
 
@@ -63,7 +65,7 @@ Typical workflow: `get_setup` (once per app), then `search_components` / `get_co
 | Unclear which .NET specialist owns the work | `implementation-guardrails` for implementation; then `csharp-expert` (`dotnet` plugin) to pick the narrowest specialist | Invoke the specialist `csharp-expert` selects; skip `csharp-expert` when the request already names the target skill |
 | Pre-merge review | `code-review` | - |
 | Tests | `CONVENTIONS.md`, `.cursor/rules/testing.mdc` | `run-tests`, `platform-detection`, `code-testing`, `test-gap-analysis`, `testability-obstacle`, `assertion-quality`, `find-untested-sources`, `test-anti-patterns`; not `writing-mstest-tests` |
-| Blazor UI | [ADR-0001](adr/adr-0001-blazor-blueprint-tier-2-components.md) Tier 2 components + `blazorblueprint` MCP (see above) | Plugin skills per [blazor.mdc](.cursor/rules/blazor.mdc); not `use-igniteui-blazor`, `create-blazor-project`, or `create-datadriven-aspnetcore` |
+| Blazor UI | [ADR-0001](adr/adr-0001-blazor-blueprint-tier-2-components.md) Tier 2 components + `blazorblueprint` MCP (see above) | Plugin skills per [blazor.mdc](.cursor/rules/blazor.mdc); optional browser checks via `interactive-app-verification` + `playwright-cli`; not `use-igniteui-blazor`, `create-blazor-project`, or `create-datadriven-aspnetcore` |
 | NuGet / CPM | Explicit user approval in this file | `convert-to-cpm` when maintaining `Directory.Packages.props` |
 | EF Core | ADRs + conventions | `optimizing-ef-core-queries` |
 | Aspire / AppHost | `aspire` plugin router + `dotnet-inspect` | - |
@@ -88,6 +90,16 @@ Typical workflow: `get_setup` (once per app), then `search_components` / `get_co
 When a distributed app is modelled in a .NET Aspire AppHost, consume every integrated resource through the DI registrations and client types from the matching Aspire integration package. Do **not** construct connections from guessed or hard-coded connection strings when AppHost already models that resource.
 
 Do not unit-test Aspire AppHost resource modelling or orchestration.
+
+## Interactive verification
+
+Agents may use **Playwright Agent CLI** (`playwright-cli`) to inspect the running web app during implementation. Follow [`.agents/skills/interactive-app-verification/SKILL.md`](.agents/skills/interactive-app-verification/SKILL.md) and the official `playwright-cli` skill installed under `~/.agents/skills/`.
+
+- Prefer checking the live app over assuming UI changes work.
+- Use headless Chromium, screenshots, and accessibility snapshots where appropriate.
+- Report what was verified before human acceptance testing.
+
+Do **not** introduce Playwright Test projects, maintained E2E spec suites, or Playwright in CI unless a human explicitly instructs that work. Existing `dotnet build` and `dotnet test` gates remain unchanged.
 
 ### Central package management
 
@@ -129,6 +141,7 @@ Typical flow:
 - Add or remove NuGet packages (except updating central versions in `Directory.Packages.props` when the user explicitly asks you to maintain dependencies).
 - Modify CI/CD behaviour.
 - Commit secrets or API keys.
+- Add Playwright Test suites, `playwright.config.ts`, or Playwright-based CI jobs.
 
 ## Pull request workflow
 

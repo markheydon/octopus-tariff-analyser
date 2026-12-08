@@ -66,6 +66,7 @@ specs/
 - **NSubstitute** when mocks are required.
 - **Built-in `Assert` only** - no FluentAssertions, Shouldly, Moq, NUnit, or MSTest.
 - Test classes: `[ClassName]Tests`. Test methods: `Method_State_Expected`.
+- **Agent browser verification** uses Playwright Agent CLI only (`playwright-cli`), not Playwright Test or CI E2E suites. See [plan/tech-stack.md](plan/tech-stack.md) and [AGENTS.md](AGENTS.md).
 
 ---
 

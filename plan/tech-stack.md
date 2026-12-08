@@ -29,6 +29,11 @@ Technology choices for this repository. How to write code is in [CONVENTIONS.md]
 - NSubstitute when a test needs a substitute.
 - Built-in test assertions only.
 
+### Agent browser verification
+
+- **Allowed:** [Playwright Agent CLI](https://playwright.dev/docs/getting-started-cli) (`playwright-cli`) for interactive checks against the running app during development. Installed in the Dev Container; workflow in [`.agents/skills/interactive-app-verification/`](../.agents/skills/interactive-app-verification/SKILL.md).
+- **Not part of automated testing:** Do not add Playwright Test projects, maintained E2E spec suites, or Playwright steps in CI unless a human explicitly requests them.
+
 ## Dependencies
 
 - Do not add or remove NuGet packages unless a human has explicitly asked for that change.
