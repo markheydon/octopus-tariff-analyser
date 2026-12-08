@@ -31,7 +31,7 @@ Technology choices for this repository. How to write code is in [CONVENTIONS.md]
 
 ### Agent browser verification
 
-- **Allowed:** [Playwright Agent CLI](https://playwright.dev/docs/getting-started-cli) (`playwright-cli`) for interactive checks against the running app during development. Installed in the Dev Container; workflow in [`.agents/skills/interactive-app-verification/`](../.agents/skills/interactive-app-verification/SKILL.md).
+- **Allowed:** [Playwright Agent CLI](https://playwright.dev/docs/getting-started-cli) (`playwright-cli`) for interactive checks against the running app during development. Installed in the Dev Container; developer verification in [`.agents/skills/interactive-app-verification/`](../.agents/skills/interactive-app-verification/SKILL.md); persona exploratory testing in [`.agents/skills/exploratory-testing/`](../.agents/skills/exploratory-testing/SKILL.md).
 - **Not part of automated testing:** Do not add Playwright Test projects, maintained E2E spec suites, or Playwright steps in CI unless a human explicitly requests them.
 
 ## Dependencies

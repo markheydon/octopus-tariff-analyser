@@ -56,6 +56,7 @@ Typical workflow: `get_setup` (once per app), then `search_components` / `get_co
 | `implementation-guardrails` | Non-trivial implementation, refactors, analyzer/build fixes, EF migrations, new abstractions - root-cause and proportionality discipline |
 | `dotnet-inspect` | Evidence-first .NET package and API investigation |
 | `interactive-app-verification` | Verify the running Blazor app with `playwright-cli` after UI or behaviour changes (read `playwright-cli` skill for commands) |
+| `exploratory-testing` | Persona-driven exploratory UI testing with `playwright-cli`; report findings unless the user asks to fix (read `playwright-cli` for commands) |
 
 ### Precedence (repository guidance wins)
 
@@ -65,7 +66,7 @@ Typical workflow: `get_setup` (once per app), then `search_components` / `get_co
 | Unclear which .NET specialist owns the work | `implementation-guardrails` for implementation; then `csharp-expert` (`dotnet` plugin) to pick the narrowest specialist | Invoke the specialist `csharp-expert` selects; skip `csharp-expert` when the request already names the target skill |
 | Pre-merge review | `code-review` | - |
 | Tests | `CONVENTIONS.md`, `.cursor/rules/testing.mdc` | `run-tests`, `platform-detection`, `code-testing`, `test-gap-analysis`, `testability-obstacle`, `assertion-quality`, `find-untested-sources`, `test-anti-patterns`; not `writing-mstest-tests` |
-| Blazor UI | [ADR-0001](adr/adr-0001-blazor-blueprint-tier-2-components.md) Tier 2 components + `blazorblueprint` MCP (see above) | Plugin skills per [blazor.mdc](.cursor/rules/blazor.mdc); optional browser checks via `interactive-app-verification` + `playwright-cli`; not `use-igniteui-blazor`, `create-blazor-project`, or `create-datadriven-aspnetcore` |
+| Blazor UI | [ADR-0001](adr/adr-0001-blazor-blueprint-tier-2-components.md) Tier 2 components + `blazorblueprint` MCP (see above) | Plugin skills per [blazor.mdc](.cursor/rules/blazor.mdc); optional browser checks via `interactive-app-verification` + `playwright-cli`; persona exploratory sessions via `exploratory-testing` + `playwright-cli`; not `use-igniteui-blazor`, `create-blazor-project`, or `create-datadriven-aspnetcore` |
 | NuGet / CPM | Explicit user approval in this file | `convert-to-cpm` when maintaining `Directory.Packages.props` |
 | EF Core | ADRs + conventions | `optimizing-ef-core-queries` |
 | Aspire / AppHost | `aspire` plugin router + `dotnet-inspect` | - |
@@ -98,6 +99,8 @@ Agents may use **Playwright Agent CLI** (`playwright-cli`) to inspect the runnin
 - Prefer checking the live app over assuming UI changes work.
 - Use headless Chromium, screenshots, and accessibility snapshots where appropriate.
 - Report what was verified before human acceptance testing.
+
+For **persona-driven exploratory testing** (simulated user, objective in the browser, no source-first pass, report-only unless the user asks to fix), follow [`.agents/skills/exploratory-testing/SKILL.md`](.agents/skills/exploratory-testing/SKILL.md) instead of mapping a quickstart or fixing code by default.
 
 Do **not** introduce Playwright Test projects, maintained E2E spec suites, or Playwright in CI unless a human explicitly instructs that work. Existing `dotnet build` and `dotnet test` gates remain unchanged.
 

@@ -27,6 +27,8 @@ Use **`playwright-cli`** for agent-driven checks against the **running** applica
 | User asked to verify in the browser | No runnable web host in scope |
 | After `dotnet build` / `dotnet test` pass for the touched area | Assuming UI works without checking the app |
 
+For **persona-driven exploratory testing** (simulated user, attempt a goal without reading source first, report-only unless the user asks to fix), use [exploratory-testing](../exploratory-testing/SKILL.md) instead. You may still reuse this skill's app startup and URL resolution steps when starting the host.
+
 ## Prerequisites
 
 - Dev Container includes Playwright Agent CLI (see `.devcontainer/install-playwright-agent-cli.sh`).
