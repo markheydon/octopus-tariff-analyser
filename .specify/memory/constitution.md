@@ -1,102 +1,188 @@
 <!--
 Sync Impact Report
-- Version change: (placeholder template) → 1.0.0
-- Modified principles: N/A (initial ratification from unresolved template)
-- Added sections: Core Principles (5), Product and Technical Constraints, Delivery and Quality Gates, Governance
-- Removed sections: Template placeholders and HTML scaffold comments
+- Version change: 1.0.0 → 2.0.0
+- Modified principles:
+  - I. Octopus integration via SDK only → I. Single integration boundary
+  - II. Historical facts versus counterfactuals (retained; external references removed)
+  - III. Documented, testable calculation rules → III. Explicit, testable calculations
+  - IV. Scope discipline → IV. Specification-bounded scope
+  - V. Simplicity and proportionate design → V. Proportionate design
+- Added principles:
+  - VI. Security by design
+  - VII. Explicit error handling
+  - VIII. Independent testability
+  - IX. Complete documentation
+  - X. Visible progress while work is running
+  - XI. Separation of concerns
+  - XII. Requirement traceability
+- Added sections: Quality Gates, Compliance Review
+- Removed sections: Product and Technical Constraints; Delivery and Quality Gates
 - Follow-up TODOs: none
+- Relocated (not governance): runtime, test framework, package policy, Aspire
+  consumption, and the named Octopus client → tech-stack.md. Secret-handling
+  examples already live in SECURITY.md. Pull-request commands already live in
+  AGENTS.md. This report is scratch for review and is removed before commit.
 -->
 
 # Octopus Tariff Analyser Constitution
 
 ## Core Principles
 
-### I. Octopus integration via SDK only
+### I. Single integration boundary
 
-All Octopus Energy data access MUST go through the **OctopusEnergy.Client** NuGet package.
-This repository MUST NOT add direct HTTP or GraphQL clients for Octopus or Kraken.
-If a roadmap slice needs capability the SDK lacks, extend
-[octopus-energy-dotnet](https://github.com/markheydon/octopus-energy-dotnet) first rather
-than bypassing the client here.
+Each external provider MUST be accessed through exactly one integration boundary.
+The application MUST NOT add another client, protocol, or direct remote call for a
+provider that boundary already serves. When the boundary lacks a required capability,
+that capability MUST be added at the boundary before the application uses it.
+Presentation, pricing, and persistence MUST NOT call that provider except through
+the boundary.
 
-**Rationale:** Keeps wire formats, pagination, and domain helpers in one maintained library
-and makes this repo a credible sample consumer (see [GOALS.md](../../GOALS.md) G4).
+**Rationale:** One boundary keeps provider access reviewable and stops a second
+client from bypassing it.
 
 ### II. Historical facts versus counterfactuals
 
-Every user-visible cost result MUST clearly distinguish **what happened** (historical Agile
-or actual tariff costs from real rates and consumption) from **what would have happened**
-(counterfactual comparisons on the same consumption). The product MUST NOT present
-counterfactuals as billing truth or official Octopus statements.
+Every user-visible cost or comparison MUST state whether it is a historical fact or
+a counterfactual. A historical fact is what the consumption cost on the tariff and
+rates that applied at the time. A counterfactual is what the same consumption would
+have cost under different rates or a different tariff. A counterfactual MUST NOT be
+presented as a bill, as money the customer owes, or as an official supplier statement.
 
-**Rationale:** Retrospective analysis must not mislead customers about liability or past bills
-(see [GOALS.md](../../GOALS.md) success criteria and [SCOPE.md](../../SCOPE.md)).
+**Rationale:** Retrospective analysis must not be mistaken for a liability or a
+supplier bill.
 
-### III. Documented, testable calculation rules (NON-NEGOTIABLE)
+### III. Explicit, testable calculations
 
-Money and consumption rules agreed in [SCOPE.md](../../SCOPE.md) and
-[docs/explanation/calculation-defaults.md](../../docs/explanation/calculation-defaults.md)
-(for example inc-VAT display, interval kWh rounding, no blending of agreements in R1) are
-binding for implementation unless changed via ADR or explicit scope amendment.
-Cost logic MUST be unit-testable **without live Octopus API calls**. Features that cannot be
-validated without opaque assumptions MUST pause until rules are documented and covered by tests.
+These calculation rules are mandatory:
 
-**Rationale:** Billing-adjacent maths requires traceability; kill criteria in GOALS depend on this.
+- Reported money MUST be VAT-inclusive. Where a figure could be read as either
+  including or excluding VAT, the result MUST state that it includes VAT.
+- Before a unit rate is applied, each consumption interval MUST be rounded to
+  0.01 kWh using half-to-even rounding.
+- When more than one tariff agreement applies in the analysis period, the
+  implementation MUST detect that overlap, MUST NOT blend the agreements into one
+  total, and MUST NOT present a single combined cost as if one agreement covered
+  the period.
 
-### IV. Scope discipline
+Any further money or consumption rule the implementation uses MUST be written in
+the specification for that change. Cost results MUST be reproducible by tests that
+do not call live external services. A result that depends on an assumption not
+written in the specification MUST NOT be implemented. The three rules above change
+only by amending this constitution.
 
-Implement only what [SCOPE.md](../../SCOPE.md) and the active epic or slice spec allow.
-Out-of-scope items (price forecasting, automated switching, direct API duplication, gas or
-export in early v1 slices, and similar) MUST NOT land without an explicit scope change.
-Prefer extending the SDK over reimplementing SDK responsibilities in this application.
+**Rationale:** Billing-adjacent results are acceptable only when the rule and a
+failing test exist before the figure is shown.
 
-**Rationale:** Prevents scope creep and preserves a focused v1 retrospective Agile analyser.
+### IV. Specification-bounded scope
 
-### V. Simplicity and proportionate design
+An implementation MUST satisfy only the behaviour its specification allows.
+Behaviour the specification excludes MUST NOT be added. Widening that behaviour
+requires an updated specification before any code change.
 
-Start with the smallest change that meets the spec. New abstractions, packages, and
-infrastructure MUST be justified against the current slice. Significant architecture changes
-require an ADR under `adr/`. Follow [CONVENTIONS.md](../../CONVENTIONS.md) and
-[implementation-guardrails](../../.agents/skills/implementation-guardrails/SKILL.md) discipline.
+**Rationale:** Unspecified behaviour cannot be reviewed as in or out of scope.
 
-**Rationale:** The codebase is bootstrapping; YAGNI keeps delivery credible and reviewable.
+### V. Proportionate design
 
-## Product and Technical Constraints
+The design MUST be the smallest one that meets the specification. A new
+abstraction, dependency, or infrastructure component MUST be necessary for that
+specification. A structural decision that later work must preserve MUST be recorded
+as an accepted architectural decision before implementation depends on it.
 
-- **Runtime:** .NET 10 (`net10.0`), SDK pinned in `global.json`; warnings as errors.
-- **Testing:** xUnit v3 with Microsoft Testing Platform; NSubstitute when mocks are required;
-  built-in asserts only (see [CONVENTIONS.md](../../CONVENTIONS.md)).
-- **Secrets:** No committed API keys, account identifiers, or customer consumption data.
-  Development keys via approved secret workflows (for example Solo Dev Vault).
-- **Documentation:** UK English; no em dash (U+2014) in product-scope prose; user-facing
-  calculation behaviour documented in `docs/`.
-- **Dependencies:** Do not add or remove NuGet packages without explicit human instruction;
-  central versions live in `Directory.Packages.props` when maintained.
-- **Aspire:** When AppHost models a resource, consume it through Aspire DI and integration
-  clients, not guessed connection strings ([AGENTS.md](../../AGENTS.md)).
+**Rationale:** Extra structure that the specification does not require cannot be
+justified in review.
 
-## Delivery and Quality Gates
+### VI. Security by design
 
-- **Spec Kit:** Feature work under `specs/` follows the constitution first, then
-  `/speckit-specify`, `/speckit-plan`, `/speckit-tasks`, and implementation commands as
-  documented in [AGENTS.md](../../AGENTS.md).
-- **Pull requests:** Human review required before merge. Before opening a PR, run
-  `scripts/verify-no-em-dash.sh`, `dotnet format --verify-no-changes`, Release build with
-  `-warnaserror`, and `dotnet test --no-build` ([AGENTS.md](../../AGENTS.md),
-  [plan/PULL_REQUEST_POLICY.md](../../plan/PULL_REQUEST_POLICY.md)).
-- **Compliance check:** Reviewers SHOULD verify principles I–III for any change touching
-  Octopus access, cost calculation, or user-facing money totals.
+This application is security-first. Every user-supplied value, and every value taken
+from outside the application before it is trusted, MUST be checked against an
+explicit allow rule before it affects a query, calculation, external call,
+persistence, or display. A failed check MUST stop that use. Secrets, credentials,
+account identifiers, and customer consumption data MUST NOT be committed, logged, or
+returned in errors. When validation or authorisation does not succeed, the outcome
+MUST be denial.
+
+**Rationale:** Unvalidated input and leaked secrets are observable failures, not
+style preferences.
+
+### VII. Explicit error handling
+
+Every failure MUST be represented by an explicit error or failure result. The
+implementation MUST NOT ignore a failure, swallow it, or replace it with success or
+an undefined value. The caller MUST be able to tell that the operation failed. A
+user-visible failure MUST state what failed and whether the user can retry.
+
+**Rationale:** A hidden failure cannot be distinguished from success.
+
+### VIII. Independent testability
+
+Every change to cost, validation, security, error reporting, or other user-visible
+behaviour MUST include an automated test that fails when that behaviour is wrong.
+Tests of those rules MUST run without live external services and without a live
+database.
+
+**Rationale:** A behaviour with no failing test is not yet checkable.
+
+### IX. Complete documentation
+
+Every type, function, and non-obvious branch added or changed MUST document its
+purpose. Every public member and every user-facing behaviour MUST also document its
+inputs, outputs, and failure behaviour. A change that omits that documentation is
+incomplete.
+
+**Rationale:** Review can confirm documentation only when the required facts are
+written on the change itself.
+
+### X. Visible progress while work is running
+
+When a user-facing operation waits on an external service or a data store, the
+interface MUST show a distinct in-progress state for the whole wait. It MUST replace
+that state with success or failure when the operation ends. It MUST NOT present a
+finished result while the operation is still running, and it MUST NOT leave the user
+with no indication that work is outstanding.
+
+**Rationale:** A wait without feedback is indistinguishable from a hang.
+
+### XI. Separation of concerns
+
+Pricing and consumption rules, access to external systems, persistence, and
+presentation MUST be separable. A reviewer MUST be able to verify pricing rules
+without the presentation layer, without the remote service, and without a live
+database. Presentation MUST NOT be the only place a pricing rule exists.
+
+**Rationale:** A rule that can be checked in only one layer is not independently
+verifiable.
+
+### XII. Requirement traceability
+
+Every specification statement, plan item, task, and implementation change MUST name
+the requirement it satisfies. A change with no named requirement MUST NOT proceed.
+
+**Rationale:** Untraceable work cannot be accepted or rejected against a requirement.
+
+## Quality Gates
+
+- A specification, plan, task, or pull request MUST be rejected when any applicable
+  principle is unanswered or answered no.
+- Compliance MUST be decided from the artefact under review. Another document MUST
+  NOT be required to interpret a principle, and MUST NOT waive one.
+- A change MUST NOT merge until a human reviewer has accepted it.
+
+## Compliance Review
+
+Reviewers MUST check every principle the change can affect. A single "no" rejects
+the change. Technology choices, libraries, frameworks, and house conventions are
+outside this document and MUST NOT be treated as amendments to it.
 
 ## Governance
 
-This constitution is the highest-priority governance document for Spec Kit feature work and
-supersedes ad hoc process when they conflict. [GOALS.md](../../GOALS.md) and
-[SCOPE.md](../../SCOPE.md) define product intent; [CONVENTIONS.md](../../CONVENTIONS.md) and
-[AGENTS.md](../../AGENTS.md) define day-to-day engineering rules.
+This constitution is the highest-priority rule for specifications, plans, tasks, and
+implementations. It is self-contained. No other repository document can add, remove,
+or weaken a principle. Where another document conflicts with this constitution, this
+constitution applies.
 
-**Amendments:** Use `/speckit-constitution` with a clear rationale. Bump
-**CONSTITUTION_VERSION** per semantic versioning: MAJOR for incompatible principle removals or
-redefinitions; MINOR for new principles or material expansions; PATCH for clarifications only.
-Record ratification and last-amended dates in ISO `YYYY-MM-DD` form.
+Amendments MUST update this document with a stated rationale, a semantic version
+bump, and ISO `YYYY-MM-DD` dates. MAJOR applies to a backward-incompatible removal
+or redefinition of a principle. MINOR applies to a new principle or a material
+expansion. PATCH applies to a clarification that does not change a yes or no outcome.
 
-**Version**: 1.0.0 | **Ratified**: 2026-12-04 | **Last Amended**: 2026-12-04
+**Version**: 2.0.0 | **Ratified**: 2026-12-04 | **Last Amended**: 2026-12-08
