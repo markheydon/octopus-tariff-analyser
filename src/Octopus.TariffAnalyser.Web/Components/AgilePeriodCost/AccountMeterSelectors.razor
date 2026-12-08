@@ -1,0 +1,85 @@
+@using BlazorBlueprint.Primitives
+
+<div class="section-stack">
+    <BbSelect TValue="string"
+              Value="SelectedAccountNumber"
+              ValueChanged="OnAccountChangedAsync"
+              Disabled="Disabled"
+              Placeholder="Choose account"
+              AriaLabel="Account">
+        <BbSelectTrigger>
+            <BbSelectValue Placeholder="Choose account" />
+        </BbSelectTrigger>
+        <BbSelectContent>
+            @foreach (var account in Accounts)
+            {
+                <BbSelectItem Value="@account.AccountNumber" Text="@AccountLabel(account)" />
+            }
+        </BbSelectContent>
+    </BbSelect>
+
+    @if (!string.IsNullOrEmpty(SelectedAccountNumber))
+    {
+        <BbSelect TValue="string"
+                  Value="SelectedMeterPointIdentifier"
+                  ValueChanged="OnMeterChangedAsync"
+                  Disabled="Disabled"
+                  Placeholder="Choose meter"
+                  AriaLabel="Meter">
+            <BbSelectTrigger>
+                <BbSelectValue Placeholder="Choose meter" />
+            </BbSelectTrigger>
+            <BbSelectContent>
+                @foreach (var meter in Meters)
+                {
+                    <BbSelectItem Value="@meter.MeterPointIdentifier" Disabled="@(!meter.IsSelectableForAgileCost)">
+                        <div>
+                            <span class="bb:font-medium">@meter.FuelLabel</span>
+                            @if (!string.IsNullOrWhiteSpace(meter.PropertyAddress))
+                            {
+                                <span class="bb:text-muted-foreground bb:text-sm"> · @meter.PropertyAddress</span>
+                            }
+                            <span class="bb:text-muted-foreground bb:text-sm"> · @meter.MeterPointIdentifier</span>
+                            @if (meter.IneligibleReason is not null)
+                            {
+                                <span class="bb:block bb:text-xs bb:text-muted-foreground">@meter.IneligibleReason</span>
+                            }
+                        </div>
+                    </BbSelectItem>
+                }
+            </BbSelectContent>
+        </BbSelect>
+    }
+</div>
+
+@code {
+    [Parameter]
+    public IReadOnlyList<AccountSummary> Accounts { get; set; } = Array.Empty<AccountSummary>();
+
+    [Parameter]
+    public IReadOnlyList<MeterSummary> Meters { get; set; } = Array.Empty<MeterSummary>();
+
+    [Parameter]
+    public string? SelectedAccountNumber { get; set; }
+
+    [Parameter]
+    public string? SelectedMeterPointIdentifier { get; set; }
+
+    [Parameter]
+    public bool Disabled { get; set; }
+
+    [Parameter]
+    public EventCallback<string?> AccountChanged { get; set; }
+
+    [Parameter]
+    public EventCallback<string?> MeterChanged { get; set; }
+
+    private static string AccountLabel(AccountSummary account) =>
+        account.DisplayAddress is { } address
+            ? $"{address} ({account.AccountNumber})"
+            : $"No address available ({account.AccountNumber})";
+
+    private Task OnAccountChangedAsync(string? value) => AccountChanged.InvokeAsync(value);
+
+    private Task OnMeterChangedAsync(string? value) => MeterChanged.InvokeAsync(value);
+}

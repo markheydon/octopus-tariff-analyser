@@ -109,7 +109,7 @@ tests/
 
 | Violation | Why Needed | Simpler Alternative Rejected Because |
 | --- | --- | --- |
-| *(none)* | — | — |
+| *(none)* | - | - |
 
 ## Phase 0: Research
 
