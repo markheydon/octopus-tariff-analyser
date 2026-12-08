@@ -214,3 +214,7 @@ src/Octopus.TariffAnalyser.Web/Components/AgilePeriodCost/GapSummaries.razor
 - FR-025 exclusions remain out of scope; reject feature creep in review
 - Presets and overlap behaviour must never silently clip customer dates (FR-013, FR-003a)
 - Stop at any checkpoint to validate story independence before continuing
+
+## Phase 6: Convergence
+
+- [X] T059 Enable gas and electricity export meter selection in `AccountMeterSelectors.razor` (disable only never-on-Agile import rows per FR-014) so choosing them surfaces `WrongMeterKindNotice` without starting Agile cost per FR-014 / US2/AC4 (`contradicts`)
