@@ -18,7 +18,7 @@ Describe what changed and why.
 - [ ] I preserved label strategy alignment with [plan/LABEL_STRATEGY.md](plan/LABEL_STRATEGY.md)
 - [ ] `bash scripts/verify-no-em-dash.sh` passes (or I deleted `.github/workflows/no-em-dash.yml` if this repo does not use that rule)
 - [ ] `dotnet format Octopus.TariffAnalyser.slnx --verify-no-changes` passes (or I ran `dotnet format` and committed the result)
-- [ ] `dotnet clean` → `restore` → `build -warnaserror` → `test --no-build` passes for `Octopus.TariffAnalyser.slnx` (Release)
+- [ ] `dotnet clean` → `restore` → `build -warnaserror` → `test --no-build` passes for `Octopus.TariffAnalyser.slnx` (Release), or N/A when the PR is documentation or planning only and the solution has no projects yet ([README.md](README.md))
 - [ ] I did not commit API keys or live account identifiers
 - [ ] PR title and labels follow [plan/PULL_REQUEST_POLICY.md](plan/PULL_REQUEST_POLICY.md)
 

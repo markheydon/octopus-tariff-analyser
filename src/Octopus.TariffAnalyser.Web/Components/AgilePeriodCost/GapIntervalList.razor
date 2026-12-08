@@ -1,0 +1,37 @@
+@using OctopusEnergy.Client
+
+<ul class="gap-time-list bb:text-sm">
+    @foreach (var start in VisibleIntervals)
+    {
+        <li>@FormatUk(start)</li>
+    }
+</ul>
+
+@if (Intervals.Count > 10)
+{
+    <BbButton Variant="ButtonVariant.Link" OnClick="ToggleShowAll">
+        @(ShowAll ? "Show fewer" : "Show all")
+    </BbButton>
+}
+
+@code {
+    [Parameter]
+    public IReadOnlyList<DateTimeOffset> Intervals { get; set; } = Array.Empty<DateTimeOffset>();
+
+    [Parameter]
+    public bool ShowAll { get; set; }
+
+    [Parameter]
+    public EventCallback<bool> ShowAllChanged { get; set; }
+
+    private IEnumerable<DateTimeOffset> VisibleIntervals =>
+        ShowAll ? Intervals : Intervals.Take(10);
+
+    private Task ToggleShowAll() => ShowAllChanged.InvokeAsync(!ShowAll);
+
+    private static string FormatUk(DateTimeOffset instant)
+    {
+        var local = TimeZoneInfo.ConvertTime(instant, OctopusEnergyTime.EuropeLondon);
+        return local.ToString("ddd d MMM yyyy HH:mm", CultureInfo.GetCultureInfo("en-GB"));
+    }
+}

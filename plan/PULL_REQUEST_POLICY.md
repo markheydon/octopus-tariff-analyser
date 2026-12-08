@@ -17,7 +17,7 @@ Canonical taxonomy: [`solo-dev-board/plan/LABEL_STRATEGY.md`](https://github.com
 Examples:
 
 ```text
-[Chore] Rename Acme.Project template placeholders (#1)
+[Chore] Strip template fork markers from agent docs (#1)
 [Story] Add first domain feature behind GOALS.md scope (#2)
 ```
 
@@ -62,4 +62,4 @@ Dependabot PRs: `type/chore`, `priority/medium`, `status/todo` (see [dependabot.
 2. Title matches policy.
 3. Template completed.
 4. Labels applied (`type/*`, `priority/*`, `status/in-review`).
-5. `bash scripts/verify-no-em-dash.sh`, `dotnet format` / build / test pass for `Octopus.TariffAnalyser.slnx` (Release).
+5. `bash scripts/verify-no-em-dash.sh` passes; `dotnet format` / build / test pass for `Octopus.TariffAnalyser.slnx` (Release) when the solution contains projects (see [README.md](../README.md)).

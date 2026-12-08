@@ -1,0 +1,119 @@
+<div class="section-stack">
+    <div class="bb:flex bb:flex-wrap bb:gap-2">
+        @foreach (var preset in PresetList)
+        {
+            <BbButton Variant="ButtonVariant.Outline"
+                      Size="ButtonSize.Small"
+                      Disabled="Disabled"
+                      OnClick="() => OnPresetSelectedAsync(preset)">
+                @PresetLabel(preset)
+            </BbButton>
+        }
+    </div>
+
+    <BbDateRangePicker Value="_range"
+                       ValueChanged="OnRangeCommittedAsync"
+                       ShowPresets="false"
+                       ShowTwoMonths="true"
+                       MaxDate="@_maxDate"
+                       Disabled="Disabled"
+                       Placeholder="Choose UK dates" />
+
+    @if (_validationMessage is not null)
+    {
+        <BbAlert Variant="AlertVariant.Danger" AccentBorder="true">
+            <ChildContent>
+                <BbAlertTitle>Dates not valid</BbAlertTitle>
+                <BbAlertDescription>@_validationMessage</BbAlertDescription>
+            </ChildContent>
+        </BbAlert>
+    }
+</div>
+
+@code {
+    private static readonly PresetKind[] PresetList =
+    [
+        PresetKind.Last7Days,
+        PresetKind.Last30Days,
+        PresetKind.ThisWeek,
+        PresetKind.LastWeek,
+        PresetKind.ThisMonth,
+        PresetKind.LastMonth,
+    ];
+
+    [Parameter]
+    public DateOnly? Start { get; set; }
+
+    [Parameter]
+    public DateOnly? End { get; set; }
+
+    [Parameter]
+    public bool Disabled { get; set; }
+
+    [Parameter]
+    public EventCallback<(DateOnly Start, DateOnly End)> PeriodCommitted { get; set; }
+
+    [Parameter]
+    public IAnalysisPeriodPresets PresetsService { get; set; } = default!;
+
+    private DateRange? _range;
+    private DateTime _maxDate;
+    private string? _validationMessage;
+
+    protected override void OnParametersSet()
+    {
+        _maxDate = UkCalendar.Yesterday.ToDateTime(TimeOnly.MinValue);
+        if (Start is not null && End is not null)
+        {
+            _range = DateRange.Create(Start.Value.ToDateTime(TimeOnly.MinValue), End.Value.ToDateTime(TimeOnly.MinValue));
+        }
+    }
+
+    private async Task OnRangeCommittedAsync(DateRange? range)
+    {
+        _range = range;
+        _validationMessage = null;
+        if (range is null)
+        {
+            return;
+        }
+
+        var start = DateOnly.FromDateTime(range.Start);
+        var end = DateOnly.FromDateTime(range.End);
+        if (!PresetsService.IsValidRange(start, end, UkCalendar.Yesterday))
+        {
+            _validationMessage = BuildValidationMessage(start, end);
+            return;
+        }
+
+        await PeriodCommitted.InvokeAsync((start, end));
+    }
+
+    private async Task OnPresetSelectedAsync(PresetKind kind)
+    {
+        var computed = PresetsService.Compute(kind, End, UkCalendar.Yesterday);
+        await PeriodCommitted.InvokeAsync((computed.StartDate, computed.EndDate));
+    }
+
+    private string BuildValidationMessage(DateOnly start, DateOnly end)
+    {
+        if (start > end || end > UkCalendar.Yesterday)
+        {
+            return "Choose dates up to yesterday in UK time, with the start date on or before the end date.";
+        }
+
+        var earliest = PresetsService.MinStartDateForEnd(end);
+        return $"The start date cannot be earlier than {earliest:dd MMM yyyy} for the chosen end date (twelve UK calendar months).";
+    }
+
+    private static string PresetLabel(PresetKind kind) => kind switch
+    {
+        PresetKind.Last7Days => "Last 7 days",
+        PresetKind.Last30Days => "Last 30 days",
+        PresetKind.ThisWeek => "This week",
+        PresetKind.LastWeek => "Last week",
+        PresetKind.ThisMonth => "This month",
+        PresetKind.LastMonth => "Last month",
+        _ => kind.ToString(),
+    };
+}

@@ -2,7 +2,7 @@
 
 **Audience:** people who will run the analyser and need to trust its figures, plus contributors who want calculation and labelling rules without spelunking the codebase. Contributor workflow stays in [README.md](../README.md), [CONTRIBUTING.md](../CONTRIBUTING.md), and [CONVENTIONS.md](../CONVENTIONS.md).
 
-Delivery planning and slice boundaries live under [specs/](../specs/). This folder holds durable product-facing explanation and how-to material as features ship.
+Delivery planning and slice boundaries live under [specs/](../specs/). Application code has not landed yet; this folder holds durable product-facing explanation and how-to material as features ship.
 
 | Diátaxis type | Document | Status |
 | --- | --- | --- |

@@ -1,0 +1,54 @@
+---
+description: Blazor UI conventions and skill routing for Razor components
+globs: "src/**/*.razor"
+alwaysApply: false
+---
+
+# Blazor UI
+
+Follow `CONVENTIONS.md` and `AGENTS.md`. For **BlazorBlueprint** (`Bb*` components), use the **`blazorblueprint` MCP** ([`.cursor/mcp.json`](../mcp.json)) and query its tools before guessing APIs. Repository guidance wins over portable **dotnet-blazor** plugin defaults.
+
+- UK English in user-facing strings.
+- Do not add NuGet packages without explicit user instruction.
+
+## Blazor Blueprint tier (ADR-0001)
+
+Binding decision: [adr/adr-0001-blazor-blueprint-tier-2-components.md](../../adr/adr-0001-blazor-blueprint-tier-2-components.md).
+
+- **Default:** Tier 2 **styled** components from `BlazorBlueprint.Components` (`search_components` → `get_component`).
+- **Primitives:** Use for required layout or infrastructure only (for example `BbPortalHost`), or when MCP search shows **no** styled component; then `get_primitive` and note the gap in the change.
+- **Do not** build feature UI from headless primitives when a styled `Bb*` component covers the need.
+- **Patterns and blueprints:** Use `get_patterns` and `list_blueprints` / `get_blueprint` to compose **styled** components and layouts, not as a primitives-first shortcut.
+
+## Blazor Blueprint MCP
+
+Configured in [`.cursor/mcp.json`](../mcp.json). Use the `blazorblueprint` namespace.
+
+| When | MCP tool |
+| --- | --- |
+| Host setup, stylesheets, services, render modes | `get_setup` |
+| Any feature UI control or surface | `search_components`, then `get_component` (Tier 2 default) |
+| Composition recipes for styled components | `get_patterns` |
+| Page or layout starting points | `list_blueprints`, `get_blueprint` |
+| Lucide or other icon names | `list_icon_libraries`, `validate_icon` |
+| Library version vs docs | `get_version` |
+| No styled component after search; or ADR-0001 infrastructure types | `get_primitive` |
+
+Prefer `search_components` / `get_component` over inventing parameters. Check `list_blueprints` before building common layouts from scratch.
+
+## Skills (general Blazor)
+
+| When | Skill |
+| --- | --- |
+| General Blazor structure without BlazorBlueprint APIs | `author-component` (`dotnet-blazor` plugin) |
+| Multi-component UI features | `plan-ui-change` (`dotnet-blazor` plugin) |
+| Forms, validation, user input | `collect-user-input` (`dotnet-blazor` plugin) |
+| API calls, loading and error states | `fetch-and-send-data` (`dotnet-blazor` plugin) |
+| Shared state across components | `coordinate-components` (`dotnet-blazor` plugin) |
+| Prerendering handoff, duplicate loads, flicker | `support-prerendering` (`dotnet-blazor` plugin) |
+| JavaScript interop | `use-js-interop` (`dotnet-blazor` plugin) |
+| Authentication and authorization | `configure-auth` (`dotnet-blazor` plugin) |
+
+Do not use `use-igniteui-blazor`, `create-blazor-project`, or `create-datadriven-aspnetcore` for this application.
+
+**Scoped rules:** C# code-behind and services → [csharp.mdc](csharp.mdc). AppHost → [apphost.mdc](apphost.mdc). Tests → [testing.mdc](testing.mdc).

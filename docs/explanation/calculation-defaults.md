@@ -2,7 +2,7 @@
 
 **Audience:** anyone interpreting money totals from Octopus Tariff Analyser.
 
-**Status:** These rules are agreed for roadmap slice R1 and successors unless [SCOPE.md](../../SCOPE.md) or an [ADR](../../adr/) changes them. The application is still being built; behaviour will match this document as slices land.
+**Status:** VAT basis, interval rounding, and the refusal to blend overlapping agreements are fixed by the project constitution. This page explains them for readers. Those three rules change only by amending the constitution. Other calculation behaviour still changes through [SCOPE.md](../../SCOPE.md) or an [ADR](../../adr/). The application is still being built; behaviour will match this document as slices land.
 
 ---
 
@@ -49,4 +49,4 @@ Comparisons against a user-supplied flat rate (roadmap slice R2) and named Octop
 
 - Product goals: [GOALS.md](../../GOALS.md)
 - Scope boundaries: [SCOPE.md](../../SCOPE.md)
-- v1 delivery slices: [specs/v1-retrospective-agile-analysis/roadmap.md](../../specs/v1-retrospective-agile-analysis/roadmap.md)
+- v1 delivery slices: [specs/retrospective-agile-analysis/roadmap.md](../../specs/retrospective-agile-analysis/roadmap.md)

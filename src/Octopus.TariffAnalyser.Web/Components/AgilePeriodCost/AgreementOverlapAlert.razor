@@ -1,0 +1,17 @@
+@if (Error is not null)
+{
+    <BbAlert Variant="AlertVariant.Danger" AccentBorder="true">
+        <ChildContent>
+            <BbAlertTitle>Agreement overlap</BbAlertTitle>
+            <BbAlertDescription>
+                <p>@Error.Message</p>
+                <p>Try a shorter date range within one electricity agreement.</p>
+            </BbAlertDescription>
+        </ChildContent>
+    </BbAlert>
+}
+
+@code {
+    [Parameter]
+    public AgilePeriodCostError? Error { get; set; }
+}

@@ -6,6 +6,9 @@
   </Configurations>
   <Folder Name="/src/">
     <Project Path="src/Octopus.TariffAnalyser/Octopus.TariffAnalyser.csproj" />
+    <Project Path="src/Octopus.TariffAnalyser.AppHost/Octopus.TariffAnalyser.AppHost.csproj" />
+    <Project Path="src/Octopus.TariffAnalyser.ServiceDefaults/Octopus.TariffAnalyser.ServiceDefaults.csproj" />
+    <Project Path="src/Octopus.TariffAnalyser.Web/Octopus.TariffAnalyser.Web.csproj" />
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/Octopus.TariffAnalyser.Tests/Octopus.TariffAnalyser.Tests.csproj" />

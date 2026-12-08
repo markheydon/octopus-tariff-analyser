@@ -1,0 +1,28 @@
+@if (Result is { IsIncomplete: true })
+{
+    <BbAlert Variant="AlertVariant.Warning" AccentBorder="true">
+        <ChildContent>
+            <BbAlertTitle>Incomplete period</BbAlertTitle>
+            <BbAlertDescription>
+                These totals do not cover the whole period because some half-hours are missing data.
+            </BbAlertDescription>
+        </ChildContent>
+    </BbAlert>
+}
+
+@if (Result?.ShowEndDateUpdatingNote == true)
+{
+    <BbAlert Variant="AlertVariant.Info" AccentBorder="true">
+        <ChildContent>
+            <BbAlertTitle>Recent days may still update</BbAlertTitle>
+            <BbAlertDescription>
+                Import readings and published Agile rates for the end of this period can still change.
+            </BbAlertDescription>
+        </ChildContent>
+    </BbAlert>
+}
+
+@code {
+    [Parameter]
+    public PeriodCostResult? Result { get; set; }
+}

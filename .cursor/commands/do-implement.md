@@ -54,6 +54,8 @@ Read and follow [.cursor/skills/speckit-implement/SKILL.md](../skills/speckit-im
 
    Fix failures before continuing or opening/updating a PR.
 
+4. For UI-heavy tasks, you **may** run interactive browser verification with `playwright-cli` after build/test pass (see [`.agents/skills/interactive-app-verification/SKILL.md`](../../.agents/skills/interactive-app-verification/SKILL.md)). This is optional and not a substitute for the human quickstart checklist.
+
 ### Finish: PR or push
 
 When implementation is complete per the skill’s completion criteria:

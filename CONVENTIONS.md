@@ -3,7 +3,7 @@
 # Conventions
 
 **Project:** Octopus Tariff Analyser
-**Last updated:** 4 December 2026
+**Last updated:** 8 December 2026
 
 When in doubt, follow this file. Significant architecture changes need an ADR.
 
@@ -17,26 +17,29 @@ When in doubt, follow this file. Significant architecture changes need an ADR.
 
 ---
 
+## Blazor UI
+
+- Build screens from **Blazor Blueprint Tier 2 styled components** (`Bb*` in the Components layer). Do not default to headless primitives when a styled component exists. Full rule and exceptions: [adr/adr-0001-blazor-blueprint-tier-2-components.md](adr/adr-0001-blazor-blueprint-tier-2-components.md).
+- Look up APIs via the **`blazorblueprint` MCP** ([`.cursor/mcp.json`](.cursor/mcp.json); see [AGENTS.md](AGENTS.md) and [.cursor/rules/blazor.mdc](.cursor/rules/blazor.mdc)). Do not guess parameters or fetch ad hoc library docs from the web when MCP tools apply.
+- Package and version: [plan/tech-stack.md](plan/tech-stack.md).
+
+---
+
 ## Project Structure
 
 ```
-src/
-└── Octopus.TariffAnalyser/
-
-tests/
-└── Octopus.TariffAnalyser.Tests/
-
+src/                          # application projects (empty until first slice)
+tests/                        # xUnit test projects (empty until first slice)
 docs/
 ├── README.md
 └── explanation/
     └── calculation-defaults.md
-
 specs/
-└── v1-retrospective-agile-analysis/
+└── retrospective-agile-analysis/
     └── roadmap.md
 ```
 
-Add further folders (`samples/`, CLI projects, Blazor UI, etc.) as roadmap slices land. Update this section when layout changes.
+[Intended layout](README.md#repository-layout) for slice **R1** and later: a core library (`Octopus.TariffAnalyser`), optional Aspire AppHost, ServiceDefaults, and Blazor Web front end, plus `Octopus.TariffAnalyser.Tests`. Add projects to [Octopus.TariffAnalyser.slnx](Octopus.TariffAnalyser.slnx) when they are created. Update this section when layout changes.
 
 ---
 
@@ -63,6 +66,7 @@ Add further folders (`samples/`, CLI projects, Blazor UI, etc.) as roadmap slice
 - **NSubstitute** when mocks are required.
 - **Built-in `Assert` only** - no FluentAssertions, Shouldly, Moq, NUnit, or MSTest.
 - Test classes: `[ClassName]Tests`. Test methods: `Method_State_Expected`.
+- **Agent browser verification** uses Playwright Agent CLI only (`playwright-cli`), not Playwright Test or CI E2E suites. Post-change developer checks use `interactive-app-verification`; persona exploratory sessions use `exploratory-testing` (report-first unless the user asks to fix). See [plan/tech-stack.md](plan/tech-stack.md) and [AGENTS.md](AGENTS.md).
 
 ---
 
