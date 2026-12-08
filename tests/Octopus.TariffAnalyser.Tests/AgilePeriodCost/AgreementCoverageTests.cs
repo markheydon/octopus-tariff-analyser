@@ -7,6 +7,22 @@ namespace Octopus.TariffAnalyser.Tests.AgilePeriodCost;
 public sealed class AgreementCoverageTests
 {
     [Fact]
+    public void ResolveSingleCoveringAgreement_TwoOverlappingAgreements_InBstSummer_ReturnsAgreementOverlap()
+    {
+        var period = new AnalysisPeriod(new DateOnly(2024, 7, 10), new DateOnly(2024, 7, 20));
+        var agreements = new List<TariffAgreement>
+        {
+            CreateAgreement(new DateOnly(2024, 7, 1), new DateOnly(2024, 7, 15)),
+            CreateAgreement(new DateOnly(2024, 7, 12), new DateOnly(2024, 8, 1)),
+        };
+
+        var result = AgreementCoverage.ResolveSingleCoveringAgreement(agreements, period);
+
+        Assert.False(result.IsSuccess);
+        Assert.Equal(AgilePeriodCostErrorKind.AgreementOverlap, result.Error!.Kind);
+    }
+
+    [Fact]
     public void ResolveSingleCoveringAgreement_TwoOverlappingAgreements_ReturnsAgreementOverlapWithoutTotals()
     {
         var period = new AnalysisPeriod(new DateOnly(2024, 1, 10), new DateOnly(2024, 1, 20));

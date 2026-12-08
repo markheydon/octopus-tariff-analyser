@@ -153,7 +153,19 @@ public sealed class OctopusEnergyIntegration : IOctopusEnergyIntegration
                 intervals.Add(interval);
             }
 
-            var byStart = intervals.ToDictionary(i => i.IntervalStart.UtcDateTime, i => i);
+            var byStart = new Dictionary<DateTime, ConsumptionInterval>();
+            foreach (var interval in intervals)
+            {
+                var key = interval.IntervalStart.UtcDateTime;
+                if (!byStart.TryAdd(key, interval))
+                {
+                    return Result<IReadOnlyList<HalfHourConsumption>>.Failure(
+                        new AgilePeriodCostError(
+                            AgilePeriodCostErrorKind.Unexpected,
+                            "We could not prepare your usage for this period. Please try again.",
+                            canRetry: true));
+                }
+            }
             var scheduled = UkHalfHourSchedule.EnumerateHalfHourStarts(period);
             var consumption = scheduled
                 .Select(start =>

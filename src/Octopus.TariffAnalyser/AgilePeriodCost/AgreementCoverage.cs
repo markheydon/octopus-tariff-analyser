@@ -73,10 +73,12 @@ public static class AgreementCoverage
 
     private static bool OverlapsUkDates(TariffAgreement agreement, DateTime periodStart, DateTime periodEndExclusive)
     {
-        var agreementStart = agreement.ValidFrom.UtcDateTime;
-        var agreementEnd = agreement.ValidTo?.UtcDateTime ?? DateTime.MaxValue;
-        var windowStart = DateTime.SpecifyKind(periodStart, DateTimeKind.Utc);
-        var windowEnd = DateTime.SpecifyKind(periodEndExclusive, DateTimeKind.Utc);
+        var agreementStart = agreement.ValidFrom;
+        var agreementEnd = agreement.ValidTo ?? DateTimeOffset.MaxValue;
+        var windowStart = OctopusEnergyTime.AssumeEuropeLondon(
+            DateTime.SpecifyKind(periodStart, DateTimeKind.Unspecified));
+        var windowEnd = OctopusEnergyTime.AssumeEuropeLondon(
+            DateTime.SpecifyKind(periodEndExclusive, DateTimeKind.Unspecified));
         return agreementStart < windowEnd && agreementEnd > windowStart;
     }
 

@@ -92,18 +92,15 @@ public static class Extensions
     }
 
     /// <summary>
-    /// Maps health check endpoints in development.
+    /// Maps health check endpoints for Aspire and orchestration probes.
     /// </summary>
     public static WebApplication MapDefaultEndpoints(this WebApplication app)
     {
-        if (app.Environment.IsDevelopment())
+        app.MapHealthChecks(HealthEndpointPath);
+        app.MapHealthChecks(AlivenessEndpointPath, new HealthCheckOptions
         {
-            app.MapHealthChecks(HealthEndpointPath);
-            app.MapHealthChecks(AlivenessEndpointPath, new HealthCheckOptions
-            {
-                Predicate = registration => registration.Tags.Contains("live")
-            });
-        }
+            Predicate = registration => registration.Tags.Contains("live")
+        });
 
         return app;
     }
