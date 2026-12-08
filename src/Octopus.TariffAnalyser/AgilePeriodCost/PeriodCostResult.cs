@@ -16,6 +16,7 @@ public sealed record PeriodCostResult
     public PeriodCostResult(
         GapSummary noPublishedRate,
         GapSummary missingReadings,
+        int matchedHalfHourCount,
         int energyChargePence,
         int standingChargePence,
         int periodTotalPence,
@@ -23,12 +24,13 @@ public sealed record PeriodCostResult
         decimal? effectiveAverageRatePencePerKwh,
         bool isIncomplete,
         bool isCredit,
-        IReadOnlyDictionary<DateOnly, int> dailyEnergyCostPence,
-        IReadOnlyDictionary<DateOnly, decimal> dailyIncludedKwh,
+        IReadOnlyDictionary<DateOnly, int>? dailyEnergyCostPence,
+        IReadOnlyDictionary<DateOnly, decimal>? dailyIncludedKwh,
         bool showEndDateUpdatingNote)
     {
         NoPublishedRate = noPublishedRate;
         MissingReadings = missingReadings;
+        MatchedHalfHourCount = matchedHalfHourCount;
         EnergyChargePence = energyChargePence;
         StandingChargePence = standingChargePence;
         PeriodTotalPence = periodTotalPence;
@@ -46,6 +48,9 @@ public sealed record PeriodCostResult
 
     /// <summary>Gets the missing readings gap summary.</summary>
     public GapSummary MissingReadings { get; }
+
+    /// <summary>Gets included matched half-hours; zero omits the FR-017 chart.</summary>
+    public int MatchedHalfHourCount { get; }
 
     /// <summary>Gets the displayed energy charge in pence (FR-007).</summary>
     public int EnergyChargePence { get; }
@@ -68,11 +73,11 @@ public sealed record PeriodCostResult
     /// <summary>Gets whether the period total is a credit (FR-009).</summary>
     public bool IsCredit { get; }
 
-    /// <summary>Gets daily energy-only cost in pence for every day in the period (FR-017).</summary>
-    public IReadOnlyDictionary<DateOnly, int> DailyEnergyCostPence { get; }
+    /// <summary>Gets daily energy-only cost in pence when chart data exists (FR-017).</summary>
+    public IReadOnlyDictionary<DateOnly, int>? DailyEnergyCostPence { get; }
 
-    /// <summary>Gets daily included kWh for every day in the period (FR-017).</summary>
-    public IReadOnlyDictionary<DateOnly, decimal> DailyIncludedKwh { get; }
+    /// <summary>Gets daily included kWh when chart data exists (FR-017).</summary>
+    public IReadOnlyDictionary<DateOnly, decimal>? DailyIncludedKwh { get; }
 
     /// <summary>Gets whether to show the end-date updating note (FR-012).</summary>
     public bool ShowEndDateUpdatingNote { get; }

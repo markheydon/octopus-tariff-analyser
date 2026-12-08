@@ -33,12 +33,20 @@ public sealed class AgilePeriodCostService : IAgilePeriodCostService
     public async Task<Result<IReadOnlyList<AccountSummary>>> GetAccountsAsync(CancellationToken cancellationToken)
     {
         var result = await _integration.GetAccountsAsync(cancellationToken).ConfigureAwait(false);
-        if (result.IsSuccess && result.Value is { } accounts)
+        if (!result.IsSuccess)
         {
-            _allowedAccounts = accounts;
+            return Result<IReadOnlyList<AccountSummary>>.Failure(
+                ScopeRetry(result.Error!, PreparationRetryStep.AccountList));
         }
 
-        return result;
+        var accounts = result.Value!;
+        if (accounts.Count == 0)
+        {
+            return Result<IReadOnlyList<AccountSummary>>.Failure(NoAccountsReturnedError());
+        }
+
+        _allowedAccounts = accounts;
+        return Result<IReadOnlyList<AccountSummary>>.Success(accounts);
     }
 
     /// <inheritdoc />
@@ -52,12 +60,15 @@ public sealed class AgilePeriodCostService : IAgilePeriodCostService
         }
 
         var result = await _integration.GetMetersAsync(accountNumber, cancellationToken).ConfigureAwait(false);
-        if (result.IsSuccess && result.Value is { } meters)
+        if (!result.IsSuccess)
         {
-            _allowedMetersByAccount[accountNumber] = meters;
+            return Result<IReadOnlyList<MeterSummary>>.Failure(
+                ScopeRetry(result.Error!, PreparationRetryStep.MeterList));
         }
 
-        return result;
+        var meters = result.Value!;
+        _allowedMetersByAccount[accountNumber] = meters;
+        return Result<IReadOnlyList<MeterSummary>>.Success(meters);
     }
 
     /// <inheritdoc />
@@ -70,7 +81,8 @@ public sealed class AgilePeriodCostService : IAgilePeriodCostService
             .ConfigureAwait(false);
         if (!meterResult.IsSuccess)
         {
-            return Result<AnalysisPeriod>.Failure(meterResult.Error!);
+            return Result<AnalysisPeriod>.Failure(
+                ScopeRetry(meterResult.Error!, PreparationRetryStep.PeriodCost));
         }
 
         var snapshot = meterResult.Value!;
@@ -92,7 +104,7 @@ public sealed class AgilePeriodCostService : IAgilePeriodCostService
 
         var agreementStart = DateOnly.FromDateTime(
             TimeZoneInfo.ConvertTime(defaultAgreement.ValidFrom, OctopusEnergyTime.EuropeLondon).DateTime);
-        var twelveMonthStart = endDate.AddMonths(-12).AddDays(1);
+        var twelveMonthStart = _presets.MinStartDateForEnd(endDate);
         var startDate = agreementStart > twelveMonthStart ? agreementStart : twelveMonthStart;
 
         if (startDate > endDate)
@@ -116,8 +128,7 @@ public sealed class AgilePeriodCostService : IAgilePeriodCostService
         var ukYesterday = GetUkYesterday();
         if (!_presets.IsValidRange(request.StartDate, request.EndDate, ukYesterday))
         {
-            return Result<PeriodCostResult>.Failure(InvalidPeriodError(
-                "Choose dates up to yesterday in UK time, with the start date on or before the end date."));
+            return Result<PeriodCostResult>.Failure(InvalidPeriodError(request.StartDate, request.EndDate, ukYesterday));
         }
 
         var meterResult = await _integration.GetElectricityMeterAsync(
@@ -126,7 +137,8 @@ public sealed class AgilePeriodCostService : IAgilePeriodCostService
             cancellationToken).ConfigureAwait(false);
         if (!meterResult.IsSuccess)
         {
-            return Result<PeriodCostResult>.Failure(meterResult.Error!);
+            return Result<PeriodCostResult>.Failure(
+                ScopeRetry(meterResult.Error!, PreparationRetryStep.PeriodCost));
         }
 
         var snapshot = meterResult.Value!;
@@ -152,7 +164,8 @@ public sealed class AgilePeriodCostService : IAgilePeriodCostService
             cancellationToken).ConfigureAwait(false);
         if (!consumptionResult.IsSuccess)
         {
-            return Result<PeriodCostResult>.Failure(consumptionResult.Error!);
+            return Result<PeriodCostResult>.Failure(
+                ScopeRetry(consumptionResult.Error!, PreparationRetryStep.PeriodCost));
         }
 
         var unitRatesResult = await _integration.GetStandardUnitRatesAsync(
@@ -161,7 +174,8 @@ public sealed class AgilePeriodCostService : IAgilePeriodCostService
             cancellationToken).ConfigureAwait(false);
         if (!unitRatesResult.IsSuccess)
         {
-            return Result<PeriodCostResult>.Failure(unitRatesResult.Error!);
+            return Result<PeriodCostResult>.Failure(
+                ScopeRetry(unitRatesResult.Error!, PreparationRetryStep.PeriodCost));
         }
 
         var standingResult = await _integration.GetStandingChargesAsync(
@@ -170,7 +184,8 @@ public sealed class AgilePeriodCostService : IAgilePeriodCostService
             cancellationToken).ConfigureAwait(false);
         if (!standingResult.IsSuccess)
         {
-            return Result<PeriodCostResult>.Failure(standingResult.Error!);
+            return Result<PeriodCostResult>.Failure(
+                ScopeRetry(standingResult.Error!, PreparationRetryStep.PeriodCost));
         }
 
         var result = _calculator.Calculate(
@@ -197,7 +212,8 @@ public sealed class AgilePeriodCostService : IAgilePeriodCostService
             return new AgilePeriodCostError(
                 AgilePeriodCostErrorKind.AccessDenied,
                 "That account is not in the list from your last successful account load.",
-                canRetry: true);
+                canRetry: true,
+                retryStep: PreparationRetryStep.PeriodCost);
         }
 
         if (_allowedMetersByAccount.TryGetValue(request.AccountNumber, out var meters) &&
@@ -243,8 +259,36 @@ public sealed class AgilePeriodCostService : IAgilePeriodCostService
         return DateOnly.FromDateTime(ukNow.Date).AddDays(-1);
     }
 
+    private AgilePeriodCostError InvalidPeriodError(DateOnly start, DateOnly end, DateOnly ukYesterday)
+    {
+        if (start > end || end > ukYesterday)
+        {
+            return new AgilePeriodCostError(
+                AgilePeriodCostErrorKind.InvalidPeriod,
+                "Choose dates up to yesterday in UK time, with the start date on or before the end date.",
+                canRetry: false);
+        }
+
+        var earliest = _presets.MinStartDateForEnd(end);
+        return new AgilePeriodCostError(
+            AgilePeriodCostErrorKind.InvalidPeriod,
+            $"The start date cannot be earlier than {earliest:dd MMM yyyy} for the chosen end date (twelve UK calendar months).",
+            canRetry: false);
+    }
+
     private static AgilePeriodCostError InvalidPeriodError(string message) =>
         new(AgilePeriodCostErrorKind.InvalidPeriod, message, canRetry: false);
+
+    private static AgilePeriodCostError NoAccountsReturnedError() =>
+        new(
+            AgilePeriodCostErrorKind.NoAccountsReturned,
+            "No Octopus accounts were returned for your access. Check your access is set up to open your accounts and try again.",
+            canRetry: true,
+            retryStep: PreparationRetryStep.AccountList,
+            useNeutralAccessWording: true);
+
+    private static AgilePeriodCostError ScopeRetry(AgilePeriodCostError error, PreparationRetryStep step) =>
+        error.CanRetry ? error.WithRetryStep(step) : error;
 
     private static AgilePeriodCostError WrongMeterKindError() =>
         new(

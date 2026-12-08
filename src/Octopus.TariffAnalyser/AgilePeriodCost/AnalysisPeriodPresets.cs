@@ -27,9 +27,12 @@ public sealed class AnalysisPeriodPresets : IAnalysisPeriodPresets
     }
 
     /// <inheritdoc />
+    public DateOnly MinStartDateForEnd(DateOnly endDate) => endDate.AddMonths(-12);
+
+    /// <inheritdoc />
     [SuppressMessage("Naming", "CA1716:Identifiers should not match keywords", Justification = "Matches application contract parameter names.")]
     public bool IsValidRange(DateOnly start, DateOnly end, DateOnly ukYesterday) =>
-        start <= end && end <= ukYesterday;
+        start <= end && end <= ukYesterday && start >= MinStartDateForEnd(end);
 
     private static AnalysisPeriod ComputeLastWeek(DateOnly ukYesterday)
     {

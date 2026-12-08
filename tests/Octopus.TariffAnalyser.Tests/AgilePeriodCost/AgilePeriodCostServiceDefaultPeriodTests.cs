@@ -34,7 +34,8 @@ public sealed class AgilePeriodCostServiceDefaultPeriodTests
         Assert.True(result.Value.StartDate <= result.Value.EndDate);
         Assert.True(result.Value.EndDate <= ukYesterday);
 
-        var twelveMonthFloor = result.Value.EndDate.AddMonths(-12).AddDays(1);
+        var presets = new AnalysisPeriodPresets();
+        var twelveMonthFloor = presets.MinStartDateForEnd(result.Value.EndDate);
         var expectedStart = agreementStart > twelveMonthFloor ? agreementStart : twelveMonthFloor;
         Assert.Equal(expectedStart, result.Value.StartDate);
     }

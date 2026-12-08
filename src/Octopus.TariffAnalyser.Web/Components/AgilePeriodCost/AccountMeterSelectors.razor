@@ -7,45 +7,38 @@
               ValueChanged="OnAccountChangedAsync"
               Options="@_accountOptions"
               Placeholder="Choose account"
-              Disabled="Disabled"
+              Disabled="AccountDisabled"
               AriaLabel="Account"
               Class="bb:w-full bb:max-w-md" />
 
-    @if (Accounts.Count > 0 && !string.IsNullOrEmpty(SelectedAccountNumber))
+    @if (ShowMeterArea)
     {
         <label class="bb:block bb:text-sm bb:font-medium">Meter</label>
-        <BbSelect TValue="string"
-                  Value="@SelectedMeterPointIdentifier"
-                  ValueChanged="OnMeterChangedAsync"
-                  Disabled="Disabled"
-                  AriaLabel="Meter"
-                  Class="bb:w-full bb:max-w-md">
-            <BbSelectTrigger>
-                <BbSelectValue Placeholder="Choose meter" />
-            </BbSelectTrigger>
-            <BbSelectContent>
-                @foreach (var meter in Meters)
-                {
-                    <BbSelectItem Value="@meter.MeterPointIdentifier"
-                                  Text="@(IsDisabledInPicker(meter) ? DisabledMeterLabel(meter) : MeterOptionLabel(meter))"
-                                  Disabled="@IsDisabledInPicker(meter)" />
-                }
-            </BbSelectContent>
-        </BbSelect>
-    }
-
-    @if (SelectedAccountSummary is not null || SelectedMeter is not null)
-    {
-        <div class="bb:rounded-md bb:border bb:border-border bb:p-3 bb:text-sm" aria-live="polite">
-            @if (SelectedAccountSummary is { } account)
-            {
-                <p class="bb:font-medium">@AccountLabel(account)</p>
-            }
-            @if (SelectedMeter is { } meter)
-            {
-                <p class="bb:text-muted-foreground bb:mt-1">@MeterOptionLabel(meter)</p>
-            }
-        </div>
+        @if (ShowMeterSkeleton)
+        {
+            <SelectorLoadingPlaceholder />
+        }
+        else
+        {
+            <BbSelect TValue="string"
+                      Value="@SelectedMeterPointIdentifier"
+                      ValueChanged="OnMeterChangedAsync"
+                      Disabled="MeterDisabled"
+                      AriaLabel="Meter"
+                      Class="bb:w-full bb:max-w-md">
+                <BbSelectTrigger>
+                    <BbSelectValue Placeholder="@MeterPlaceholder" />
+                </BbSelectTrigger>
+                <BbSelectContent>
+                    @foreach (var meter in Meters)
+                    {
+                        <BbSelectItem Value="@meter.MeterPointIdentifier"
+                                      Text="@(IsDisabledInPicker(meter) ? DisabledMeterLabel(meter) : MeterOptionLabel(meter))"
+                                      Disabled="@IsDisabledInPicker(meter)" />
+                    }
+                </BbSelectContent>
+            </BbSelect>
+        }
     }
 </div>
 
@@ -63,7 +56,13 @@
     public string? SelectedMeterPointIdentifier { get; set; }
 
     [Parameter]
-    public bool Disabled { get; set; }
+    public bool AccountDisabled { get; set; }
+
+    [Parameter]
+    public bool MeterDisabled { get; set; }
+
+    [Parameter]
+    public bool ShowMeterSkeleton { get; set; }
 
     [Parameter]
     public EventCallback<string?> AccountChanged { get; set; }
@@ -73,15 +72,15 @@
 
     private IReadOnlyList<SelectOption<string>> _accountOptions = Array.Empty<SelectOption<string>>();
 
-    private AccountSummary? SelectedAccountSummary =>
-        SelectedAccountNumber is null
-            ? null
-            : Accounts.FirstOrDefault(a => string.Equals(a.AccountNumber, SelectedAccountNumber, StringComparison.Ordinal));
+    private bool ShowMeterArea =>
+        Accounts.Count > 0 && !string.IsNullOrEmpty(SelectedAccountNumber);
 
-    private MeterSummary? SelectedMeter =>
-        SelectedMeterPointIdentifier is null
-            ? null
-            : Meters.FirstOrDefault(m => string.Equals(m.MeterPointIdentifier, SelectedMeterPointIdentifier, StringComparison.Ordinal));
+    private int EligibleImportCount => Meters.Count(m => m.IsSelectableForAgileCost);
+
+    private string MeterPlaceholder =>
+        EligibleImportCount > 1 && string.IsNullOrEmpty(SelectedMeterPointIdentifier)
+            ? "Choose meter"
+            : "Choose meter";
 
     protected override void OnParametersSet()
     {
@@ -111,7 +110,6 @@
         return $"{MeterOptionLabel(meter)} - {reason}";
     }
 
-    /// <summary>Never-on-Agile import only; gas and export stay selectable for FR-014 explanation flow.</summary>
     private static bool IsDisabledInPicker(MeterSummary meter) =>
         meter is { IsSelectableForAgileCost: false, FuelLabel: "Electricity import" };
 

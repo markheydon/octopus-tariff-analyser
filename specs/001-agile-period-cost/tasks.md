@@ -59,10 +59,10 @@ Repository root layout per [plan.md](./plan.md): `src/Octopus.TariffAnalyser/`, 
 - [X] T018 Register core services in `src/Octopus.TariffAnalyser/DependencyInjection/ServiceCollectionExtensions.cs`
 - [X] T019 Configure AppHost secret parameter `octopus-energy-api-key` and `OctopusEnergy__ApiKey` on the web project in `src/Octopus.TariffAnalyser.AppHost/AppHost.cs`
 - [X] T020 Configure `src/Octopus.TariffAnalyser.Web/Program.cs` with ServiceDefaults and core DI (manual `IOctopusEnergyClient` per research.md octopus-energy-dotnet#122)
-- [ ] T061 Extend `IAnalysisPeriodPresets` and `AnalysisPeriodPresets` in `src/Octopus.TariffAnalyser/AgilePeriodCost/` with `MinStartDateForEnd` and FR-002 twelve-month validation with UK month-end clamping in `IsValidRange` per [contracts/agile-period-cost-application.md](./contracts/agile-period-cost-application.md)
-- [ ] T062 [P] Add `AgilePeriodCostErrorKind.NoAccountsReturned`, `PreparationTimedOut`, `PreparationRetryStep` on `AgilePeriodCostError`, and `NoEligibleImportMeter` in `src/Octopus.TariffAnalyser/AgilePeriodCost/Errors/` per [contracts/agile-period-cost-application.md](./contracts/agile-period-cost-application.md) and [data-model.md](./data-model.md) `UserVisibleError` (`Code`, `Message`, `IsRetryable`, `RetryStep`, `UseNeutralAccessWording`)
-- [ ] T063 [P] Add [data-model.md](./data-model.md) `PeriodCost.MatchedHalfHourCount` to `PeriodCostResult` in `src/Octopus.TariffAnalyser/AgilePeriodCost/PeriodCostResult.cs`; set `DailyEnergyCostPence` / `DailyIncludedKwh` to null when count is zero (FR-017); update `AgilePeriodCalculator` in `src/Octopus.TariffAnalyser/AgilePeriodCost/AgilePeriodCalculator.cs`
-- [ ] T064 Map zero-account success and preparation timeouts in `AgilePeriodCostService` and web-linked `CancellationToken` (30 second cap per [contracts/agile-period-cost-application.md](./contracts/agile-period-cost-application.md) operation timeouts) in `src/Octopus.TariffAnalyser/AgilePeriodCost/AgilePeriodCostService.cs` and `src/Octopus.TariffAnalyser.Web/Components/AgilePeriodCost/AgilePeriodCostPageState.cs` (SC-006; manual checklist in T081)
+- [X] T061 Extend `IAnalysisPeriodPresets` and `AnalysisPeriodPresets` in `src/Octopus.TariffAnalyser/AgilePeriodCost/` with `MinStartDateForEnd` and FR-002 twelve-month validation with UK month-end clamping in `IsValidRange` per [contracts/agile-period-cost-application.md](./contracts/agile-period-cost-application.md)
+- [X] T062 [P] Add `AgilePeriodCostErrorKind.NoAccountsReturned`, `PreparationTimedOut`, `PreparationRetryStep` on `AgilePeriodCostError`, and `NoEligibleImportMeter` in `src/Octopus.TariffAnalyser/AgilePeriodCost/Errors/` per [contracts/agile-period-cost-application.md](./contracts/agile-period-cost-application.md) and [data-model.md](./data-model.md) `UserVisibleError` (`Code`, `Message`, `IsRetryable`, `RetryStep`, `UseNeutralAccessWording`)
+- [X] T063 [P] Add [data-model.md](./data-model.md) `PeriodCost.MatchedHalfHourCount` to `PeriodCostResult` in `src/Octopus.TariffAnalyser/AgilePeriodCost/PeriodCostResult.cs`; set `DailyEnergyCostPence` / `DailyIncludedKwh` to null when count is zero (FR-017); update `AgilePeriodCalculator` in `src/Octopus.TariffAnalyser/AgilePeriodCost/AgilePeriodCalculator.cs`
+- [X] T064 Map zero-account success and preparation timeouts in `AgilePeriodCostService` and web-linked `CancellationToken` (30 second cap per [contracts/agile-period-cost-application.md](./contracts/agile-period-cost-application.md) operation timeouts) in `src/Octopus.TariffAnalyser/AgilePeriodCost/AgilePeriodCostService.cs` and `src/Octopus.TariffAnalyser.Web/Components/AgilePeriodCost/AgilePeriodCostPageState.cs` (SC-006; manual checklist in T081)
 
 **Checkpoint**: Solution builds; calculator and presets pass existing tests; contract gaps T061–T064 closed before Phase 3–4 UI alignment tasks
 
@@ -85,9 +85,9 @@ Repository root layout per [plan.md](./plan.md): `src/Octopus.TariffAnalyser/`, 
 - [X] T027 [P] [US1] Add agreement overlap tests in `tests/Octopus.TariffAnalyser.Tests/AgilePeriodCost/AgreementCoverageTests.cs`
 - [X] T056 [P] [US1] Add allow-list rejection tests in `tests/Octopus.TariffAnalyser.Tests/AgilePeriodCost/AgilePeriodCostServiceValidationTests.cs`
 - [X] T058 [P] [US1] Add past-only Agile default period tests in `tests/Octopus.TariffAnalyser.Tests/AgilePeriodCost/AgilePeriodCostServiceDefaultPeriodTests.cs`
-- [ ] T065 [P] [US1] Add twelve-month cap and month-end clamping tests for `AnalysisPeriodPresets` in `tests/Octopus.TariffAnalyser.Tests/AgilePeriodCost/AnalysisPeriodPresetsTwelveMonthTests.cs` (depends on T061)
-- [ ] T066 [P] [US1] Add calculator test that zero matched half-hours yield null daily series and `MatchedHalfHourCount` 0 in `tests/Octopus.TariffAnalyser.Tests/AgilePeriodCost/AgilePeriodCalculatorZeroMatchTests.cs` (depends on T063)
-- [ ] T083 [P] [US1] Add `AgilePeriodCostPageCoordinator` unit tests in `tests/Octopus.TariffAnalyser.Tests/AgilePeriodCost/AgilePeriodCostPageCoordinatorTests.cs` for [data-model.md](./data-model.md) `UiSessionState` transitions, step-scoped `AgilePeriodCostError.RetryStep`, result clearing on new preparation attempts, and 30 second timeout mapping with service/time substitutes (FR-023, SC-006, constitution VIII; depends on T064 and T067)
+- [X] T065 [P] [US1] Add twelve-month cap and month-end clamping tests for `AnalysisPeriodPresets` in `tests/Octopus.TariffAnalyser.Tests/AgilePeriodCost/AnalysisPeriodPresetsTwelveMonthTests.cs` (depends on T061)
+- [X] T066 [P] [US1] Add calculator test that zero matched half-hours yield null daily series and `MatchedHalfHourCount` 0 in `tests/Octopus.TariffAnalyser.Tests/AgilePeriodCost/AgilePeriodCalculatorZeroMatchTests.cs` (depends on T063)
+- [X] T083 [P] [US1] Add `AgilePeriodCostPageCoordinator` unit tests in `tests/Octopus.TariffAnalyser.Tests/AgilePeriodCost/AgilePeriodCostPageCoordinatorTests.cs` for [data-model.md](./data-model.md) `UiSessionState` transitions, step-scoped `AgilePeriodCostError.RetryStep`, result clearing on new preparation attempts, and 30 second timeout mapping with service/time substitutes (FR-023, SC-006, constitution VIII; depends on T064 and T067)
 
 ### Implementation for User Story 1
 
@@ -105,14 +105,14 @@ Repository root layout per [plan.md](./plan.md): `src/Octopus.TariffAnalyser/`, 
 - [X] T039 [US1] Implement end-date updating note and incomplete banner in `src/Octopus.TariffAnalyser.Web/Components/AgilePeriodCost/IncompletePeriodNotice.razor` using [data-model.md](./data-model.md) `PeriodCost.ShowEndDateUpdatingNote` and `PeriodCost.IsIncomplete` (FR-012)
 - [X] T040 [US1] Implement agreement overlap alert in `src/Octopus.TariffAnalyser.Web/Components/AgilePeriodCost/AgreementOverlapAlert.razor` (FR-013)
 - [X] T041 [US1] Implement cost-loading placeholder in `src/Octopus.TariffAnalyser.Web/Components/AgilePeriodCost/CostLoadingPlaceholder.razor` (FR-023 baseline)
-- [ ] T067 [US1] Refactor `AgilePeriodCostPageCoordinator` in `src/Octopus.TariffAnalyser.Web/Components/AgilePeriodCost/AgilePeriodCostPageState.cs` to implement every [data-model.md](./data-model.md) `UiSessionState` row (`LoadingAccountList`, `AccountListMessageOnly`, `SelectorsIdle`, `LoadingMeters`, `MeterListFailed`, `AwaitingCostTrigger`, `LoadingPeriodCost`, `PeriodCostReady`, `PeriodCostBlocking`, `PeriodCostRetryableFailure`) and UI session `Account.SelectedAccountId`; prefill FR-003 via `GetDefaultPeriodAsync` only without calling `GetPeriodCostAsync` (FR-003, FR-003a)
-- [ ] T068 [US1] Wire step-scoped **Try again** and hide retry while in-progress in `AgilePeriodCostPageCoordinator` and `src/Octopus.TariffAnalyser.Web/Components/AgilePeriodCost/AgilePeriodCostPage.razor` using `AgilePeriodCostError.RetryStep` (FR-022, FR-023)
-- [ ] T069 [US1] Clear prior `PeriodCostResult`, chart, and gap sections immediately when any new preparation attempt starts in `AgilePeriodCostPageCoordinator` (FR-023)
-- [ ] T070 [US1] Update `PeriodControls.razor` in `src/Octopus.TariffAnalyser.Web/Components/AgilePeriodCost/`: remove **Use default period** control; start cost only on preset apply or date-picker **close** with valid FR-002 range (not on every `ValueChanged`); show twelve-month validation copy via T061 `IsValidRange` (FR-003, FR-003a)
-- [ ] T071 [US1] During `LoadingPeriodCost`, keep period presets and date controls enabled (cancel in-flight cost); disable only account and meter until attempt ends in `AgilePeriodCostPage.razor` and coordinator (FR-003a, FR-023)
-- [ ] T072 [US1] Render `DailyPeriodChart.razor` only when [data-model.md](./data-model.md) `PeriodCost.MatchedHalfHourCount` > 0; omit chart region entirely when zero matched half-hours (FR-017, SC-005)
-- [ ] T073 [US1] Implement `AgilePeriodCostPage.razor` message-only account gate (zero accounts, retryable account-list failures): hide selectors and period controls until ≥1 account loads; skeletons during load and **Try again** reload (FR-022, FR-023)
-- [ ] T074 [US1] Add `AccountListOutcome.razor` (or equivalent) in `src/Octopus.TariffAnalyser.Web/Components/AgilePeriodCost/` for neutral zero-accounts access wording without API/key labels (FR-022)
+- [X] T067 [US1] Refactor `AgilePeriodCostPageCoordinator` in `src/Octopus.TariffAnalyser.Web/Components/AgilePeriodCost/AgilePeriodCostPageState.cs` to implement every [data-model.md](./data-model.md) `UiSessionState` row (`LoadingAccountList`, `AccountListMessageOnly`, `SelectorsIdle`, `LoadingMeters`, `MeterListFailed`, `AwaitingCostTrigger`, `LoadingPeriodCost`, `PeriodCostReady`, `PeriodCostBlocking`, `PeriodCostRetryableFailure`) and UI session `Account.SelectedAccountId`; prefill FR-003 via `GetDefaultPeriodAsync` only without calling `GetPeriodCostAsync` (FR-003, FR-003a)
+- [X] T068 [US1] Wire step-scoped **Try again** and hide retry while in-progress in `AgilePeriodCostPageCoordinator` and `src/Octopus.TariffAnalyser.Web/Components/AgilePeriodCost/AgilePeriodCostPage.razor` using `AgilePeriodCostError.RetryStep` (FR-022, FR-023)
+- [X] T069 [US1] Clear prior `PeriodCostResult`, chart, and gap sections immediately when any new preparation attempt starts in `AgilePeriodCostPageCoordinator` (FR-023)
+- [X] T070 [US1] Update `PeriodControls.razor` in `src/Octopus.TariffAnalyser.Web/Components/AgilePeriodCost/`: remove **Use default period** control; start cost only on preset apply or date-picker **close** with valid FR-002 range (not on every `ValueChanged`); show twelve-month validation copy via T061 `IsValidRange` (FR-003, FR-003a)
+- [X] T071 [US1] During `LoadingPeriodCost`, keep period presets and date controls enabled (cancel in-flight cost); disable only account and meter until attempt ends in `AgilePeriodCostPage.razor` and coordinator (FR-003a, FR-023)
+- [X] T072 [US1] Render `DailyPeriodChart.razor` only when [data-model.md](./data-model.md) `PeriodCost.MatchedHalfHourCount` > 0; omit chart region entirely when zero matched half-hours (FR-017, SC-005)
+- [X] T073 [US1] Implement `AgilePeriodCostPage.razor` message-only account gate (zero accounts, retryable account-list failures): hide selectors and period controls until ≥1 account loads; skeletons during load and **Try again** reload (FR-022, FR-023)
+- [X] T074 [US1] Add `AccountListOutcome.razor` (or equivalent) in `src/Octopus.TariffAnalyser.Web/Components/AgilePeriodCost/` for neutral zero-accounts access wording without API/key labels (FR-022)
 
 **Checkpoint**: US1 independent test passes on fixtures; manual [quickstart.md](./quickstart.md) core cost and FR-003a trigger checks
 
@@ -131,11 +131,11 @@ Repository root layout per [plan.md](./plan.md): `src/Octopus.TariffAnalyser/`, 
 - [X] T047 [US2] Implement `WrongMeterKindNotice.razor` (FR-014, FR-020)
 - [X] T057 [US2] Implement `NoEligibleAgileImportNotice.razor` (FR-021)
 - [X] T059 [US2] Enable gas/export selection surfacing `WrongMeterKindNotice` without Agile cost (FR-014)
-- [ ] T075 [US2] Update `AccountMeterSelectors.razor`: closed account placeholder **Choose account** when none selected (FR-019); closed meter placeholder **Choose meter** when multiple FR-014-eligible import meters and none selected; closed meter shows everyday label only when selected (not `Meter.MeterPointIdentifier` alone) (FR-020, FR-021)
-- [ ] T076 [US2] While `LoadingMeters`, show meter-area skeleton only, lock account switching, and clear stale meters in `AgilePeriodCostPage.razor` (FR-023)
-- [ ] T077 [US2] Auto-select sole eligible import meter after meter load without starting period cost; prefill FR-003 dates only (depends on T067) in `AgilePeriodCostPageCoordinator` (FR-021)
-- [ ] T078 [US2] Implement conditional account/meter summary block in `src/Octopus.TariffAnalyser.Web/Components/AgilePeriodCost/ContextSummary.razor` before cost only when multiple accounts or multiple meters on the account make confusion likely (FR-018)
-- [ ] T079 [US2] Step-scoped meter-list **Try again** preserving selected account in coordinator (FR-022)
+- [X] T075 [US2] Update `AccountMeterSelectors.razor`: closed account placeholder **Choose account** when none selected (FR-019); closed meter placeholder **Choose meter** when multiple FR-014-eligible import meters and none selected; closed meter shows everyday label only when selected (not `Meter.MeterPointIdentifier` alone) (FR-020, FR-021)
+- [X] T076 [US2] While `LoadingMeters`, show meter-area skeleton only, lock account switching, and clear stale meters in `AgilePeriodCostPage.razor` (FR-023)
+- [X] T077 [US2] Auto-select sole eligible import meter after meter load without starting period cost; prefill FR-003 dates only (depends on T067) in `AgilePeriodCostPageCoordinator` (FR-021)
+- [X] T078 [US2] Implement conditional account/meter summary block in `src/Octopus.TariffAnalyser.Web/Components/AgilePeriodCost/ContextSummary.razor` before cost only when multiple accounts or multiple meters on the account make confusion likely (FR-018)
+- [X] T079 [US2] Step-scoped meter-list **Try again** preserving selected account in coordinator (FR-022)
 
 **Checkpoint**: SC-004 labelling; zero-accounts and meter-load flows match [contracts/agile-period-cost-ui.md](./contracts/agile-period-cost-ui.md)
 
@@ -148,9 +148,9 @@ Repository root layout per [plan.md](./plan.md): `src/Octopus.TariffAnalyser/`, 
 - [X] T050 [P] Add XML documentation on public core APIs in `src/Octopus.TariffAnalyser/AgilePeriodCost/`
 - [X] T051 [P] Add FR-/SC- traceability comments on Blazor coordinator and page per [contracts/agile-period-cost-ui.md](./contracts/agile-period-cost-ui.md)
 - [X] T060 Align Octopus client host registration docs with manual `IOctopusEnergyClient` in [research.md](./research.md), [quickstart.md](./quickstart.md), and `ServiceCollectionExtensions.cs`
-- [ ] T080 [P] Refresh XML and traceability after T061–T079 and T083 (including T033–T037 baseline) in `src/Octopus.TariffAnalyser/AgilePeriodCost/` and `src/Octopus.TariffAnalyser.Web/Components/AgilePeriodCost/`
-- [ ] T081 Run full manual validation checklist in [quickstart.md](./quickstart.md) (FR-003a triggers, message-only account gate, 30 second cap, chart omission, placeholders); fix gaps in web or core
-- [ ] T082 Run `bash scripts/verify-no-em-dash.sh`, `dotnet format Octopus.TariffAnalyser.slnx`, Release build `-warnaserror`, and `dotnet test` per [AGENTS.md](../../AGENTS.md)
+- [X] T080 [P] Refresh XML and traceability after T061–T079 and T083 (including T033–T037 baseline) in `src/Octopus.TariffAnalyser/AgilePeriodCost/` and `src/Octopus.TariffAnalyser.Web/Components/AgilePeriodCost/`
+- [X] T081 Run full manual validation checklist in [quickstart.md](./quickstart.md) (FR-003a triggers, message-only account gate, 30 second cap, chart omission, placeholders); fix gaps in web or core
+- [X] T082 Run `bash scripts/verify-no-em-dash.sh`, `dotnet format Octopus.TariffAnalyser.slnx`, Release build `-warnaserror`, and `dotnet test` per [AGENTS.md](../../AGENTS.md)
 
 ---
 

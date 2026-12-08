@@ -1,4 +1,5 @@
-@if (Result is not null && PeriodStart is not null && PeriodEnd is not null)
+@if (Result is { MatchedHalfHourCount: > 0, DailyEnergyCostPence: not null, DailyIncludedKwh: not null }
+     && PeriodStart is not null && PeriodEnd is not null)
 {
     <BbToggleGroup TValue="string"
                    Value="_series"
@@ -64,12 +65,12 @@
         {
             if (_series == "consumption")
             {
-                var kwh = Result.DailyIncludedKwh.TryGetValue(day, out var value) ? value : 0m;
+                var kwh = Result.DailyIncludedKwh!.TryGetValue(day, out var value) ? value : 0m;
                 _chartRows.Add(new DailyRow(day.ToString("d MMM", culture), kwh));
             }
             else
             {
-                var pence = Result.DailyEnergyCostPence.TryGetValue(day, out var penceValue) ? penceValue : 0;
+                var pence = Result.DailyEnergyCostPence!.TryGetValue(day, out var penceValue) ? penceValue : 0;
                 _chartRows.Add(new DailyRow(day.ToString("d MMM", culture), pence / 100m));
             }
         }

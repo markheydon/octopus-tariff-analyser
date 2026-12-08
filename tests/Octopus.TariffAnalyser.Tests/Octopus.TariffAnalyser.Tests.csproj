@@ -20,6 +20,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\src\Octopus.TariffAnalyser\Octopus.TariffAnalyser.csproj" />
+    <ProjectReference Include="..\..\src\Octopus.TariffAnalyser.Web\Octopus.TariffAnalyser.Web.csproj" />
   </ItemGroup>
 
   <ItemGroup>

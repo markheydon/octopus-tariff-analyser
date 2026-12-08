@@ -34,6 +34,7 @@ public sealed class AgilePeriodCalculatorDailyTotalsTests
             [AgilePeriodCalculatorTestSupport.UnitRateForPeriod(period, 10m)],
             []);
 
+        Assert.NotNull(result.DailyEnergyCostPence);
         var dailySum = result.DailyEnergyCostPence.Values.Sum();
         Assert.Equal(result.EnergyChargePence, dailySum);
         Assert.Equal(3, result.DailyEnergyCostPence.Count);

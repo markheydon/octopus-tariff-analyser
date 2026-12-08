@@ -65,15 +65,20 @@ public sealed class AgilePeriodCalculator : IAgilePeriodCalculator
             ? MoneyRounding.RoundDisplayHalfAwayFromZero(energySum / includedKwh, 2)
             : null;
 
-        var dailyEnergyCostPence = periodDays(period)
-            .ToDictionary(
-                day => day,
-                day => MoneyRounding.RoundPenceHalfAwayFromZero(dailyEnergyUnrounded[day]));
+        var matchedCount = matched.Count;
+        IReadOnlyDictionary<DateOnly, int>? dailyEnergyCostPence = matchedCount > 0
+            ? periodDays(period)
+                .ToDictionary(
+                    day => day,
+                    day => MoneyRounding.RoundPenceHalfAwayFromZero(dailyEnergyUnrounded[day]))
+            : null;
 
-        var dailyKwhRounded = periodDays(period)
-            .ToDictionary(
-                day => day,
-                day => MoneyRounding.RoundDisplayHalfAwayFromZero(dailyIncludedKwh[day], 2));
+        IReadOnlyDictionary<DateOnly, decimal>? dailyKwhRounded = matchedCount > 0
+            ? periodDays(period)
+                .ToDictionary(
+                    day => day,
+                    day => MoneyRounding.RoundDisplayHalfAwayFromZero(dailyIncludedKwh[day], 2))
+            : null;
 
         var combinedExcluded = excluded.Count > 0
             ? MoneyRounding.RoundDisplayHalfAwayFromZero(excluded.Sum(e => e.UnroundedKwh), 2)
@@ -98,6 +103,7 @@ public sealed class AgilePeriodCalculator : IAgilePeriodCalculator
         return new PeriodCostResult(
             noRateSummary,
             missingSummary,
+            matchedCount,
             energyChargePence,
             standingChargePence,
             periodTotalPence,

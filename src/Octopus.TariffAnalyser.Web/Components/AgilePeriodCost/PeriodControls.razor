@@ -12,7 +12,7 @@
     </div>
 
     <BbDateRangePicker Value="_range"
-                       ValueChanged="OnRangeChangedAsync"
+                       ValueChanged="OnRangeCommittedAsync"
                        ShowPresets="false"
                        ShowTwoMonths="true"
                        MaxDate="@_maxDate"
@@ -27,11 +27,6 @@
                 <BbAlertDescription>@_validationMessage</BbAlertDescription>
             </ChildContent>
         </BbAlert>
-    }
-
-    @if (ShowDefaultLink)
-    {
-        <BbButton Variant="ButtonVariant.Link" Disabled="Disabled" OnClick="OnRestoreDefault">Use default period</BbButton>
     }
 </div>
 
@@ -56,13 +51,7 @@
     public bool Disabled { get; set; }
 
     [Parameter]
-    public bool ShowDefaultLink { get; set; }
-
-    [Parameter]
-    public EventCallback<(DateOnly Start, DateOnly End)> PeriodChanged { get; set; }
-
-    [Parameter]
-    public EventCallback OnRestoreDefault { get; set; }
+    public EventCallback<(DateOnly Start, DateOnly End)> PeriodCommitted { get; set; }
 
     [Parameter]
     public IAnalysisPeriodPresets PresetsService { get; set; } = default!;
@@ -80,7 +69,7 @@
         }
     }
 
-    private async Task OnRangeChangedAsync(DateRange? range)
+    private async Task OnRangeCommittedAsync(DateRange? range)
     {
         _range = range;
         _validationMessage = null;
@@ -93,18 +82,28 @@
         var end = DateOnly.FromDateTime(range.End);
         if (!PresetsService.IsValidRange(start, end, UkCalendar.Yesterday))
         {
-            _validationMessage =
-                "Choose dates up to yesterday in UK time, with the start date on or before the end date.";
+            _validationMessage = BuildValidationMessage(start, end);
             return;
         }
 
-        await PeriodChanged.InvokeAsync((start, end));
+        await PeriodCommitted.InvokeAsync((start, end));
     }
 
     private async Task OnPresetSelectedAsync(PresetKind kind)
     {
         var computed = PresetsService.Compute(kind, End, UkCalendar.Yesterday);
-        await PeriodChanged.InvokeAsync((computed.StartDate, computed.EndDate));
+        await PeriodCommitted.InvokeAsync((computed.StartDate, computed.EndDate));
+    }
+
+    private string BuildValidationMessage(DateOnly start, DateOnly end)
+    {
+        if (start > end || end > UkCalendar.Yesterday)
+        {
+            return "Choose dates up to yesterday in UK time, with the start date on or before the end date.";
+        }
+
+        var earliest = PresetsService.MinStartDateForEnd(end);
+        return $"The start date cannot be earlier than {earliest:dd MMM yyyy} for the chosen end date (twelve UK calendar months).";
     }
 
     private static string PresetLabel(PresetKind kind) => kind switch

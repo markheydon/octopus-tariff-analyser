@@ -11,8 +11,17 @@ public enum AgilePeriodCostErrorKind
     /// <summary>The Octopus APIs are temporarily unavailable; the customer may retry.</summary>
     SupplierUnavailable,
 
+    /// <summary>Account list succeeded with zero accounts (FR-022).</summary>
+    NoAccountsReturned,
+
+    /// <summary>Preparation exceeded the FR-023 watchdog; the customer may retry.</summary>
+    PreparationTimedOut,
+
     /// <summary>The meter is not eligible for Agile import costing (FR-014).</summary>
     NotAgileImport,
+
+    /// <summary>No electricity import meter on the account can be costed on Agile (FR-021).</summary>
+    NoEligibleImportMeter,
 
     /// <summary>Gas or export meter selected (FR-020).</summary>
     WrongMeterKind,

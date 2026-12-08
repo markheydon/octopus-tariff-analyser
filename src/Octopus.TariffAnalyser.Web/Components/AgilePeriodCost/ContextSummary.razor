@@ -1,0 +1,36 @@
+@if (Account is not null || Meter is not null)
+{
+    <div class="bb:rounded-md bb:border bb:border-border bb:p-3 bb:text-sm" aria-live="polite">
+        @if (Account is { } account)
+        {
+            <p class="bb:font-medium">@AccountLabel(account)</p>
+        }
+        @if (Meter is { } meter)
+        {
+            <p class="bb:text-muted-foreground bb:mt-1">@MeterLabel(meter)</p>
+        }
+    </div>
+}
+
+@code {
+    [Parameter]
+    public AccountSummary? Account { get; set; }
+
+    [Parameter]
+    public MeterSummary? Meter { get; set; }
+
+    private static string AccountLabel(AccountSummary account) =>
+        account.DisplayAddress is { } address
+            ? $"{address} ({account.AccountNumber})"
+            : $"No address available ({account.AccountNumber})";
+
+    private static string MeterLabel(MeterSummary meter)
+    {
+        if (!string.IsNullOrWhiteSpace(meter.PropertyAddress))
+        {
+            return $"{meter.FuelLabel} · {meter.PropertyAddress}";
+        }
+
+        return meter.FuelLabel;
+    }
+}
