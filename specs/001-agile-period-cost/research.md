@@ -96,7 +96,7 @@ Confirm the exact configuration section against `OctopusEnergyClientOptions` bin
 
 ## Long-running operations and Blazor patterns
 
-**Decision**: Model UI state as explicit phases: `Idle` → `LoadingAccounts` → `LoadingMeters` → `LoadingCost` → `Ready` | `Failed`. Each phase drives a **full-section replacement** with skeleton placeholders shaped like the final cards/chart, plus an optional indeterminate `BbProgress` in the header. Disable date and meter controls while `LoadingCost` runs. Never bind penny totals until the cost operation completes (FR-023).
+**Decision**: Model UI state as explicit phases: `LoadingAccounts` (initial load) → `LoadingMeters` → `LoadingCost` → `Ready` | `Failed` per [data-model.md](./data-model.md) `UiSessionState`. Each phase drives a **full-section replacement** with skeleton placeholders shaped like the final cards/chart, plus an optional indeterminate `BbProgress` in the header. Disable date and meter controls while `LoadingCost` runs. Never bind penny totals until the cost operation completes (FR-023).
 
 **Rationale**: Constitution X and SC-006; skeleton layout prevents “empty white screen” during multi-step Octopus calls (accounts, then consumption + rates).
 

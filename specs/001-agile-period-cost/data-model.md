@@ -52,6 +52,9 @@ Represents the dashboard API key permission. **Never** stored in domain results 
 | MeterId | string | Secondary display only (FR-020) |
 | FuelLabel | enum-like string | `Electricity import`, `Electricity export`, `Gas` (FR-020) |
 | PropertyAddress | string | Shown when multiple properties on one account (FR-020) |
+| CanCostAgileImport | bool | True when electricity import meter has Agile import agreement history (maps to `MeterSummary.CanCostAgileImport` in [agile-period-cost-application.md](./contracts/agile-period-cost-application.md)) |
+| IsSelectableForAgileCost | bool | True when the customer may select this meter for period cost (maps to `MeterSummary.IsSelectableForAgileCost`) |
+| IneligibleReason | string? | Short user-facing reason when `IsSelectableForAgileCost` is false (e.g. never on Agile, wrong fuel); maps to `MeterSummary.IneligibleReason` (FR-014) |
 | AgileImportAgreements | list<TariffAgreement> | Filtered to Agile import product for costing eligibility |
 
 **Selection rules**:
@@ -143,8 +146,12 @@ Two separate instances on `PeriodCost`: `NoPublishedRate`, `MissingReadings`.
 
 ## PeriodCost (aggregate result)
 
+**Application DTO**: `PeriodCostResult` in core (same fields; name used in contracts and tasks).
+
 | Field | Type | Rules |
 | --- | --- | --- |
+| NoPublishedRate | GapSummary | Separate gap section for half-hours with consumption but no published unit rate (FR-011) |
+| MissingReadings | GapSummary | Separate gap section for half-hours with no kWh reading (FR-011) |
 | EnergyChargePence | int | Rounded half away from zero from sum of half-hours (FR-007) |
 | StandingChargePence | int | Per-day sum rounded half away from zero (FR-008) |
 | PeriodTotalPence | int | Sum of displayed energy + standing (FR-009) |

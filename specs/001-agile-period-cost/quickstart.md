@@ -92,6 +92,7 @@ Open the Aspire dashboard URL for the web resource.
 
 ### Core cost (User Story 1)
 
+- [ ] **SC-001**: After the loading state clears, you can read period total, standing charge, and average rate (or the primary “credit” headline) within **one minute** without scrolling past the first viewport on a typical laptop width.
 - [ ] Default period ends yesterday (or past agreement last day if earlier) and respects 12-month cap (FR-003, FR-014).
 - [ ] Period total equals energy + standing; VAT disclaimer visible (FR-015, FR-016).
 - [ ] Daily **energy cost** chart is default; switch to **consumption** works (FR-017).
@@ -102,6 +103,7 @@ Open the Aspire dashboard URL for the web resource.
 - [ ] Accounts show number **and** address (FR-019).
 - [ ] Meters show everyday fuel labels; meter id is secondary (FR-020).
 - [ ] Gas or export selection shows explanation, not Agile cost (FR-014, FR-020).
+- [ ] Account with no FR-014-eligible electricity import meter shows explanation only; no period cost (FR-021).
 
 ### Gaps and overlap
 
