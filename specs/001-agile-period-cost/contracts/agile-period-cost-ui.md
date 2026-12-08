@@ -1,8 +1,9 @@
 # UI contract: Agile period cost screen (R1)
 
 **Audience**: Blazor implementers and UX acceptance  
-**Spec**: FR-003a, FR-016–FR-023, FR-014, FR-018, SC-001, SC-005, SC-006  
-**Components**: Blazor Blueprint Tier 2 ([adr-0001](../../../adr/adr-0001-blazor-blueprint-tier-2-components.md))
+**Spec**: FR-003–FR-003a, FR-016–FR-023, FR-014, FR-018–FR-021, SC-001, SC-005, SC-006  
+**Components**: Blazor Blueprint Tier 2 ([adr-0001](../../../adr/adr-0001-blazor-blueprint-tier-2-components.md))  
+**Session state**: See `UiSessionState` in [data-model.md](../data-model.md).
 
 ## Page purpose
 
@@ -16,10 +17,10 @@ One primary route (for example `/` or `/agile-cost`) answers: “What did this i
 +------------------------------------------------------------------+
 |  Hero: short headline + one-line "historical fact, includes VAT" |
 +------------------------------------------------------------------+
-|  Account + meter selectors (address-forward labels)              |
-|  Period: presets (FR-003a) + UK date range; max end = yesterday  |
+|  (Hidden until ≥1 account) Account + meter selectors             |
+|  (Hidden until eligible meter) Period: presets + UK date range     |
 +------------------------------------------------------------------+
-|  MAIN: Loading skeletons | Result cards + chart | Error alert      |
+|  MAIN: Message-only | Skeletons | Result | Blocking | Retry err  |
 +------------------------------------------------------------------+
 |  Footer: not a bill / not money owed (FR-015)                    |
 +------------------------------------------------------------------+
@@ -27,10 +28,23 @@ One primary route (for example `/` or `/agile-cost`) answers: “What did this i
 
 Reference blueprints for composition only: **hero-01**, **dashboard-01**, **dashboard-05** (not full **app-dashboard**).
 
-## Period controls (FR-002, FR-003a)
+## Account list gate (FR-022, FR-023)
 
-- **`BbDateRangePicker`** (or paired `BbDatePicker`s): start and end inclusive UK calendar dates; **end date MUST NOT exceed yesterday** (UK). Invalid picks show validation via `BbAlert` or field message; do not call costing until valid.
-- **Presets** via `BbButtonGroup` or compact `BbToggleGroup` (consumer styling, not admin toolbar):
+Until `GetAccountsAsync` succeeds with **at least one** account:
+
+- Show **message-only** layout for retryable outcomes: zero accounts (neutral access wording), timeout, access denied, supplier unavailable, unexpected (FR-022).
+- Hide account selector, meter selector, and period controls.
+- **Try again** reloads the account list only.
+- While any account list load runs (including after **Try again** from message-only): hide the message; show skeleton placeholders in the account and meter selector **areas** (shaped like final selectors).
+
+## Period controls (FR-002, FR-003, FR-003a)
+
+- **`BbDateRangePicker`** (or paired `BbDatePicker`s): inclusive UK calendar dates; **end date MUST NOT exceed yesterday** (UK).
+- **No** separate **Use default period** button (FR-003). Prefilled FR-003 dates cost only when the customer applies a preset or **closes** the picker with a valid range (unchanged prefilled dates count on close).
+- **Cost trigger**:
+  - **Preset**: applies dates and starts preparation when FR-002 and FR-013 allow; cancels in-flight period cost (FR-003a).
+  - **Manual**: preparation starts when the picker **closes** and the range is fully valid (FR-002 twelve-month cap included). Changes while the picker is open MUST NOT start preparation.
+- **Presets** via `BbButtonGroup` or compact `BbToggleGroup`:
 
 | Preset | Behaviour |
 | --- | --- |
@@ -42,15 +56,24 @@ Reference blueprints for composition only: **hero-01**, **dashboard-01**, **dash
 | Last month | Full prior UK calendar month |
 
 - Rolling presets set **end** to yesterday (UK) unless the customer already chose a valid earlier end; then set **start** to `end − (N−1)` days (FR-003a).
-- After any preset, dates MUST appear in the date controls unchanged if FR-013 fails (overlap explanation only, no silent clip).
-- **Default period** (FR-003): on first load for an eligible meter, apply default span from `GetDefaultPeriodAsync`; optional text link “Use default period” restores it after manual edits.
+- After overlap (FR-013) or twelve-month validation failure: keep chosen start/end in controls; show explanation or validation; no silent clip; no period cost until the customer fixes the range or picks a valid preset.
+- While **period cost** preparation runs: start and end dates for that attempt stay visible; **presets and date controls stay enabled** and cancel the in-flight cost before starting a new range; **account and meter stay disabled** until the attempt ends (FR-023).
+- Presets and date controls stay enabled after a **retryable** period cost failure; customer may start a new range without pressing **Try again** (FR-003a, FR-022).
 
 ## Account and meter selection (FR-019–FR-021, FR-014)
 
-- **`BbCombobox`** or **`BbSelect`** + **`BbItem`**: primary label = property address + account number; secondary = account number when address missing (FR-019).
-- Meters: primary = everyday fuel label; secondary = meter id and property address when needed (FR-020).
-- **Never-on-Agile** import meters: show in list, **`BbItem` disabled**, short reason in item description (never selectable).
-- Gas / export: selectable for context but choosing them shows FR-014/FR-020 explanation instead of cost (no `LoadingCost` for Agile total).
+- **`BbCombobox`** or **`BbSelect`** + **`BbItem`**: open list shows account number **and** property address (FR-019).
+- Closed account when none selected: placeholder **Choose account** only (no “homes linked” or count hint).
+- While meters load for a newly selected account: account control shows the selection; meter area shows skeleton; customer cannot change account until meter load completes or fails (FR-023).
+- Meters: everyday fuel label primary; meter id secondary (FR-020). Closed meter when selected shows the **same** everyday label as the list entry (address when required); meter id MUST NOT appear alone in the closed control.
+- Multiple FR-014-eligible import meters, none chosen: closed meter shows **Choose meter** only (no eligibility count).
+- **Never-on-Agile** import: listed, **`BbItem` disabled**, short reason (FR-014).
+- Gas / export: explanation instead of Agile cost when selected (FR-014, FR-020).
+- **Auto-select**: sole eligible import meter on an account (and single-account single-meter default per FR-021) once meters load; FR-003 dates prefilled; no automatic cost run.
+
+## Conditional summary (FR-018)
+
+Before any period cost result, repeat account/meter in a separate summary block **only** when multiple accounts or multiple meters on the account make confusion likely. Single account + single eligible meter: selectors alone until a result exists.
 
 ## Appearance control
 
@@ -60,61 +83,66 @@ Reference blueprints for composition only: **hero-01**, **dashboard-01**, **dash
 | Light | Force light via `ThemeService` |
 | Dark | Force dark via `ThemeService` |
 
-Include `theme-init.js` in `App.razor` `<head>` to avoid flash (Blazor Blueprint setup). `BbThemeSwitcher` remains available for accent/radius preferences.
+Include `theme-init.js` in `App.razor` `<head>` to avoid flash. `BbThemeSwitcher` for accent/radius.
 
-## Loading states (mandatory)
+## Loading and timing (FR-023, SC-006)
 
-| Trigger | Visible UI | Components |
+| Trigger | Visible UI | Control availability |
 | --- | --- | --- |
-| Initial page / `GetAccountsAsync` | Skeleton blocks matching selector + hero height | `BbSkeleton`, optional `BbSpinner` in header |
-| `GetMetersAsync` | Skeleton for meter row | `BbSkeleton` |
-| `GetPeriodCostAsync` | Skeleton for 4–5 stat cards + chart area; disable inputs | `BbSkeleton`, `BbProgress` (indeterminate), status text with `bb:shimmer` |
-| Any failure | Replace loading with error; no partial totals | `BbAlert`, `BbButton` “Try again” |
+| Account list in progress | Skeletons in account + meter areas | No interactive selectors |
+| Meter list in progress | Meter skeleton; account shows selection | Account locked |
+| Period cost in progress | Skeleton for headline + chart (if chart will show); status with `BbProgress` / shimmer | Presets + date enabled; account + meter disabled |
+| New attempt after prior result | **Clear** prior totals, chart, gaps immediately; then in-progress for new step | Per row above |
+| Step exceeds **30 seconds** | End in-progress; retryable failure for that step; no partial period total | Per FR-022 |
 
-**Forbidden**: Showing £ totals or chart series while `LoadingCost` is active (FR-023).
+**Forbidden**: £ totals, chart series, or gap sections while `LoadingPeriodCost` is active or alongside a new in-progress state after a prior result (FR-023).
+
+## Retry (FR-022)
+
+| Outcome | **Try again** |
+| --- | --- |
+| Retryable account list (incl. zero accounts) | Yes; reload accounts only |
+| Retryable meter list | Yes; same account |
+| Retryable period cost (incl. 30s timeout) | Yes; same account, meter, dates |
+| FR-013 overlap, FR-002/12-month validation, wrong meter, never Agile, no eligible import | **No** |
+| While same step in-progress | **Try again** hidden/disabled |
+
+Use `BbAlert` + `BbButton` for retryable failures; blocking states use informational/destructive alerts without retry.
 
 ## Result region (ready state)
 
 ### Headline figures (FR-016)
 
-Display without half-hourly table:
-
 | Label | Source field | Format |
 | --- | --- | --- |
-| Period total | `PeriodTotalPence` | £; credit labelling if negative |
+| Period total | `PeriodTotalPence` | £; credit if negative |
 | Energy charge | `EnergyChargePence` | £ |
 | Standing charge | `StandingChargePence` | £ |
-| Electricity included | `IncludedKwh` | kWh, **two decimal places** (FR-016) |
-| Average unit rate | `EffectiveAverageRatePencePerKwh` | p/kWh to two decimals or omitted with FR-010 copy |
+| Electricity included | `IncludedKwh` | kWh, two decimal places |
+| Average unit rate | `EffectiveAverageRatePencePerKwh` | p/kWh two decimals or omitted with FR-010 copy |
 
-Use `BbCard` clusters; large typography for period total only.
+Use `BbCard` clusters; largest type on period total only.
 
 ### Daily chart (FR-017)
 
-- `BbToggleGroup` or `BbTabs`: **Daily energy cost** (default, first option) | **Daily consumption**.
-- Exactly **one** `BbBarChart` inside `BbChartContainer` visible; axis includes **every** UK calendar day from period start through end (zero bars or explicit empty for days with no included half-hours).
-- Daily consumption values: two decimal places where numeric.
-- When the period has no included days at all: `BbEmpty` in chart region (headline may still show standing-only per spec edge cases).
+- Render chart region **only** when `MatchedHalfHourCount > 0` (or equivalent on `PeriodCostResult`).
+- When omitted: still show standing charge, incomplete messaging, FR-011 gaps, and other FR-016 figures as applicable.
+- When shown: `BbToggleGroup` or `BbTabs`  -  **Daily energy cost** (default, first) | **Daily consumption**; one `BbBarChart` in `BbChartContainer` at a time.
+- Axis includes **every** UK calendar day from start through end; days with no included half-hours show zero or clear empty state on the axis.
 
-### Gap sections (FR-011)
+### Gap sections (FR-011, FR-012)
 
-Separate `BbAlert` or cards:
+Separate blocks:
 
-1. **No published rate** – count, combined kWh (**two decimal places**), up to 10 times, **`BbCollapsible`** + **Show all** expands in place.
-2. **Missing readings** – count, up to 10 times, **Show all**; no kWh total.
+1. **No published rate**  -  count, combined kWh (two decimals), up to 10 times, **Show all** in place.
+2. **Missing readings**  -  count, up to 10 times, **Show all**; no kWh total.
 
-If either present: banner that energy total does not cover the whole period (FR-012).
+Incomplete-period banner when any gap exists. Shared end-date note when end date has missing readings and/or no-published-rate gaps (one note for both types).
 
-When the period **end date** has any missing reading and/or any no-published-rate gap: one shared `BbAlert` (informational) that recent-day import readings and published Agile rates may still be updating (FR-012). Do not merge this into FR-011 gap lists.
+### Agreement overlap (FR-013)
 
-### Agreement overlap
-
-Dedicated `BbAlert`; **no** period cost figures (FR-013, FR-016). Date controls keep the customer’s chosen start/end (including after presets). Suggest narrowing dates; date picker and presets remain enabled.
-
-## Selection defaults (FR-021)
-
-When exactly one account and one Agile import meter: auto-select and still show address + “Electricity import” label.
+Dedicated `BbAlert`; no period cost figures; dates unchanged in controls.
 
 ## Traceability tags
 
-Implementation PRs should reference requirement IDs in component XML doc or page `@code` region comments, for example `FR-023` on loading coordinator.
+Reference FR-/SC- IDs in component XML doc or page `@code` comments (constitution XII).

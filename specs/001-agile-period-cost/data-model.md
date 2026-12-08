@@ -49,7 +49,7 @@ Represents the dashboard API key permission. **Never** stored in domain results 
 
 | Field | Type | Rules |
 | --- | --- | --- |
-| MeterId | string | Secondary display only (FR-020) |
+| MeterPointIdentifier | string | Same value as `MeterSummary.MeterPointIdentifier` in [agile-period-cost-application.md](./contracts/agile-period-cost-application.md); secondary display only, not the sole closed-state label (FR-020) |
 | FuelLabel | enum-like string | `Electricity import`, `Electricity export`, `Gas` (FR-020) |
 | PropertyAddress | string | Shown when multiple properties on one account (FR-020) |
 | CanCostAgileImport | bool | True when electricity import meter has Agile import agreement history (maps to `MeterSummary.CanCostAgileImport` in [agile-period-cost-application.md](./contracts/agile-period-cost-application.md)) |
@@ -93,7 +93,9 @@ Represents the dashboard API key permission. **Never** stored in domain results 
 
 - `EndDate <= yesterday` (UK) always (FR-002).
 - `StartDate <= EndDate`.
+- `StartDate` MUST NOT be earlier than `EndDate` minus twelve UK calendar months with **month-end clamping** when the day does not exist in the target month (FR-002).
 - Span must lie within exactly one `TariffAgreement` for costing (FR-013); past-only Agile ranges allowed when not on Agile today (FR-014).
+- Invalid span (including >12 months): validation feedback in UI; dates stay in controls; no period cost until valid (FR-003a).
 
 ## HalfHourConsumption
 
@@ -159,8 +161,9 @@ Two separate instances on `PeriodCost`: `NoPublishedRate`, `MissingReadings`.
 | EffectiveAverageRatePencePerKwh | decimal? | Omit when included kWh is zero (FR-010) |
 | IsIncomplete | bool | True if any gap or missing readings (FR-012) |
 | IsCredit | bool | Period total negative (FR-009) |
-| DailyEnergyCostPence | dict<DateOnly,int> | Energy only per day for chart; **every** day in `[StartDate, EndDate]` present (zero if none) (FR-017) |
-| DailyIncludedKwh | dict<DateOnly,decimal> | Included half-hours only; full period axis; display two decimals (FR-017) |
+| DailyEnergyCostPence | dict<DateOnly,int>? | Energy only per day for chart; **every** day in `[StartDate, EndDate]` when chart is shown (zero if none); **null** when zero matched half-hours (omit chart) (FR-017) |
+| DailyIncludedKwh | dict<DateOnly,decimal>? | Same as daily cost series; omitted with chart when no matched half-hours (FR-017) |
+| MatchedHalfHourCount | int | When zero, UI omits FR-017 chart region |
 | ShowEndDateUpdatingNote | bool | True when end date has missing readings and/or no-published-rate gaps (FR-012) |
 | VatDisclaimer | string | Fixed copy: includes VAT, historical fact (FR-015) |
 
@@ -171,17 +174,37 @@ Two separate instances on `PeriodCost`: `NoPublishedRate`, `MissingReadings`.
 
 ## UiSessionState (Blazor, not persisted)
 
-| State | Meaning |
-| --- | --- |
-| LoadingAccounts | Skeleton for account/meter selectors |
-| LoadingMeters | Meter list refreshing |
-| LoadingCost | Skeleton for headline + chart |
-| Ready | Show `PeriodCost` |
-| Failed | `UserVisibleError` with retry |
+State machine for the period-cost page. Only one **preparation step** runs at a time per FR-023; each step has a **30 second** watchdog from when its in-progress UI is shown.
+
+| State | Meaning | Visible UI |
+| --- | --- | --- |
+| `LoadingAccountList` | First visit or step-scoped account reload | Skeletons in account + meter areas; no selectors (FR-023) |
+| `AccountListMessageOnly` | Account load ended retryably: zero accounts, timeout, access denied, supplier error | Plain-language message + **Try again** only; hide account, meter, period controls (FR-022, FR-023) |
+| `SelectorsIdle` | ≥1 account loaded; no cost in flight | Interactive selectors per rules below |
+| `LoadingMeters` | Meter list for selected account | Account shows selection; meter area skeleton; account change disabled (FR-023) |
+| `MeterListFailed` | Retryable meter load failure | Same account kept; message + **Try again** (meter reload only) |
+| `AwaitingCostTrigger` | Eligible meter selected; FR-003 dates in controls | Presets + date enabled; no period total yet (FR-003, FR-003a) |
+| `LoadingPeriodCost` | Cost for current account, meter, dates | Dates visible; presets/date enabled (cancel prior attempt); account/meter disabled (FR-023) |
+| `PeriodCostReady` | Success | FR-016 figures, FR-017 chart if matched count > 0, gaps |
+| `PeriodCostBlocking` | FR-013, FR-014, FR-002 validation, wrong meter | Explanation only; no **Try again** (FR-022) |
+| `PeriodCostRetryableFailure` | Timeout, supplier, unexpected | No partial totals; **Try again** repeats same account, meter, dates |
+
+**Selector copy**:
+
+- Closed account with none chosen: placeholder **Choose account** (no count hint) (FR-019).
+- Closed meter with multiple eligible import meters and none chosen: **Choose meter** (FR-020).
+- Closed meter when selected: everyday label as in list (e.g. **Electricity import · {address}**); meter id not alone (FR-020).
+
+**Result clearing**: Any new preparation attempt (`Try again`, preset, valid date-picker close, account/meter change) MUST clear prior period total, chart, and gap sections immediately (FR-023).
+
+**Summary block** (FR-018): Shown before cost only when multiple accounts or multiple meters on the account make confusion likely; single account + single eligible meter uses selectors only until a result exists.
 
 ## UserVisibleError
 
 | Field | Type | Rules |
 | --- | --- | --- |
 | Code | string | Internal; not shown verbatim if it risks leaking secrets |
-| Message | string | What failed + retry allowed (FR-022) |
+| Message | string | What failed (FR-022) |
+| IsRetryable | bool | When true, show **Try again** for the failed step only; hidden while that step is in-progress |
+| RetryStep | enum | `AccountList`, `MeterList`, `PeriodCost` (FR-022 step-scoped retry) |
+| UseNeutralAccessWording | bool | True for zero-accounts success; no API/key/token labels (FR-022) |

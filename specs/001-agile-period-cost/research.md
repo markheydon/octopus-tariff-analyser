@@ -98,13 +98,14 @@ Confirm the exact configuration section against `OctopusEnergyClientOptions` bin
 
 ## Long-running operations and Blazor patterns
 
-**Decision**: Model UI state as explicit phases: `LoadingAccounts` (initial load) → `LoadingMeters` → `LoadingCost` → `Ready` | `Failed` per [data-model.md](./data-model.md) `UiSessionState`. Each phase drives a **full-section replacement** with skeleton placeholders shaped like the final cards/chart, plus an optional indeterminate `BbProgress` in the header. Disable date and meter controls while `LoadingCost` runs. Never bind penny totals until the cost operation completes (FR-023).
+**Decision**: Model UI as `UiSessionState` in [data-model.md](./data-model.md): message-only account outcomes until at least one account succeeds; skeletons for account/meter areas during account load and meter-only skeleton while meters load; cost preparation with immediate clear of any prior result; **30 second** per-step watchdog mapped to retryable `PreparationTimedOut` ([contracts/agile-period-cost-application.md](./contracts/agile-period-cost-application.md)). During period cost only: presets and date controls stay enabled and cancel in-flight work; account and meter stay disabled. Step-scoped **Try again** (FR-022); no retry on blocking validation or FR-013/FR-014 explanations.
 
-**Rationale**: Constitution X and SC-006; skeleton layout prevents “empty white screen” during multi-step Octopus calls (accounts, then consumption + rates).
+**Rationale**: Constitution X and SC-006; clarified spec (sessions 2026-12-08) defines account gate, placeholders, and cost trigger (preset or date-picker close, no **Use default period** control).
 
 **Alternatives considered**:
 
-- **Spinner-only centre screen**: Valid minimum but user asked to “take full advantage” of waiting components; skeletons better match final layout.
+- **Spinner-only centre screen**: Valid minimum but skeletons better match final layout and spec FR-023.
+- **Disable all controls during cost prep**: Rejected; spec requires presets/date to remain usable to cancel and restart.
 
 ## Agreement overlap and UK time
 
@@ -118,7 +119,7 @@ Confirm the exact configuration section against `OctopusEnergyClientOptions` bin
 
 ## Period presets (FR-003a)
 
-**Decision**: Implement `IAnalysisPeriodPresets` in the core library with injectable “UK today” for tests. Presets compute `DateOnly` start/end only; they do not call Octopus. Blazor maps preset clicks to date control values, then triggers the same `GetPeriodCostAsync` path as manual edits.
+**Decision**: Implement `IAnalysisPeriodPresets` in the core library with injectable “UK today” for tests. Presets compute `DateOnly` start/end only; they do not call Octopus. `IsValidRange` and `MinStartDateForEnd` implement FR-002 twelve-month cap with month-end clamping. Blazor starts costing on preset apply or date-picker **close** when valid; prefilled FR-003 dates do not auto-cost until one of those triggers.
 
 **Rationale**: FR-003a rules (Monday–Sunday weeks, month boundaries, rolling N-day windows ending on end date) are easy to get wrong in Razor; unit tests need deterministic clocks.
 

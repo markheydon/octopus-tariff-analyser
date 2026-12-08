@@ -1,10 +1,10 @@
 # Implementation Plan: Personal Agile period cost
 
-**Branch**: `001-agile-period-cost` | **Date**: 2026-12-08 (revised after spec clarifications) | **Spec**: [spec.md](./spec.md)
+**Branch**: `001-agile-period-cost` | **Date**: 2026-12-08 (revised after clarification sessions) | **Spec**: [spec.md](./spec.md)
 
 **Input**: Feature specification from `/specs/001-agile-period-cost/spec.md` plus planning input: Aspire orchestration with secret parameter `octopus-energy-api-key` (Solo Dev Vault via `solo-vault.json`), Blazor Blueprint consumer UI with system/light/dark appearance, rich loading states (skeletons/progress), and value-first presentation that avoids business-report layout.
 
-**Clarifications absorbed in this revision** (session 2026-12-08): FR-003a period presets; end date capped at yesterday (UK); separate gap sections with 10-time cap; shared end-date “may still be updating” note (FR-012); never-on-Agile meters visible but disabled; no silent date clip on agreement overlap (FR-013); past Agile agreements when not on Agile today (FR-014); two decimal places for displayed kWh; daily chart full-period axis with zero days (FR-017).
+**Clarifications absorbed in this revision** (sessions 2026-12-08): FR-003a presets and explicit cost trigger (preset or date-picker **close** only; no **Use default period** control); end date capped at yesterday (UK); twelve-month cap with UK month-end clamping (FR-002); separate gap sections with 10-time cap; shared end-date updating note (FR-012); never-on-Agile meters visible but disabled; no silent clip on FR-013; past Agile (FR-014); two decimal places for displayed kWh; daily chart full-period axis with zero-fill days but **omit chart area** when zero matched half-hours (FR-017); selector placeholders and conditional FR-018 summary; auto-select sole eligible meter (FR-021); **30 second** preparation cap (FR-023); step-scoped **Try again** and retryable vs blocking failures (FR-022); message-only layout until at least one account loads; period presets/date stay enabled during cost prep (cancel in-flight); immediate clear of prior result on new attempt.
 
 ## Summary
 
@@ -53,13 +53,13 @@ Deliver **R1**: a household-facing Blazor web app that answers what one electric
 | V Proportionate design | Five projects; no database until a spec requires it |
 | VI Security by design | API key via Aspire secret parameter; validate account/meter IDs against loaded lists |
 | VII Explicit error handling | `Result<T>` / `AgilePeriodCostError`; no silent partial totals |
-| VIII Independent testability | Calculator and overlap detection tested without live services |
+| VIII Independent testability | Calculator, overlap, and service validation tested without live services; coordinator session/timeout behaviour in [tasks.md](./tasks.md) T083 (depends on T064/T067) |
 | IX Complete documentation | XML on public core APIs; contracts document failure behaviour |
 | X Visible progress | UI contract mandates skeletons/progress for entire waits (FR-023) |
 | XI Separation of concerns | Pricing in core; Blazor maps DTOs only |
 | XII Requirement traceability | Contracts and tasks reference FR-/SC- IDs |
 
-**Post-design re-check**: All gates pass. No complexity tracking entries required.
+**Post-design re-check**: All gates pass for artifact design. Principle VIII coordinator coverage closes during implementation via T083 after T064/T067. No complexity tracking entries required.
 
 ## Project Structure
 
@@ -137,7 +137,7 @@ Completed artifacts:
 3. **Core calculator before UI polish**: Tests for spec worked examples (1.005/1.015 kWh, 100.5 pence rounding, negative totals).
 4. **Octopus façade**: Wrap SDK exceptions; never surface `ApiKey` or raw consumption in errors (FR-022); expose meter Agile eligibility and never-on-Agile disabled reason (FR-014).
 5. **Blazor host setup**: `AddBlazorBlueprintComponents` with `DetectSystemPreference = true`; `BbPortalHost`, `BbToastProvider`, `BbDialogProvider` in layout; blocking `theme-init.js`; Tailwind build per Blueprint `get_setup`.
-6. **Loading coordinator**: Single page state machine driving skeleton layouts per [contracts/agile-period-cost-ui.md](./contracts/agile-period-cost-ui.md).
+6. **Loading coordinator**: Explicit page state machine (message-only account outcomes, selector skeletons, meter-only skeleton, cost prep with 30s watchdog) per [contracts/agile-period-cost-ui.md](./contracts/agile-period-cost-ui.md); presets/date cancel in-flight cost; prior result cleared on any new attempt.
 7. **Chart**: Build series for **every** UK day in range (zero-fill); verify SC-005 penny sum in tests.
 8. **ADR**: No new ADR unless implementation introduces a structural choice beyond ADR-0001 (UI) and existing Octopus boundary rules.
 

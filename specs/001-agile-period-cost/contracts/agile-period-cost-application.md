@@ -43,7 +43,9 @@ public interface IAgilePeriodCostService
 | AccountNumber | string | Non-empty; allow-list from last successful `GetAccountsAsync` |
 | MeterPointIdentifier | string | Non-empty; must be electricity import on account |
 | StartDate | DateOnly | UK; `StartDate <= EndDate` |
-| EndDate | DateOnly | UK; **must be ≤ yesterday (UK)** (FR-002); span ≤ 12 months where FR-003 applies |
+| EndDate | DateOnly | UK; **must be ≤ yesterday (UK)** (FR-002) |
+
+Period span MUST satisfy FR-002 twelve-month rule (month-end clamping). Invalid spans return `InvalidPeriod` without calling Octopus for costing.
 
 ### Result<T>
 
@@ -54,15 +56,20 @@ Discriminated success or failure (constitution VII):
 
 ### AgilePeriodCostErrorKind
 
-| Kind | User-facing behaviour | Spec |
-| --- | --- | --- |
-| AccessDenied | Auth failed; retry | FR-022 |
-| SupplierUnavailable | Transient; retry | FR-022 |
-| NotAgileImport | Explain Agile import only | FR-014 |
-| WrongMeterKind | Gas/export explanation | FR-020 |
-| AgreementOverlap | Narrow period; no total | FR-013 |
-| InvalidPeriod | Date validation | FR-002 |
-| Unexpected | Generic retry; log internally | FR-022 |
+| Kind | User-facing behaviour | Retry step | Spec |
+| --- | --- | --- | --- |
+| AccessDenied | Auth failed | AccountList or per failing call | FR-022 |
+| SupplierUnavailable | Transient | Same step that failed | FR-022 |
+| NoAccountsReturned | Neutral access wording; no API/key labels | AccountList | FR-022 |
+| PreparationTimedOut | Plain language; may suggest shorter period | Same step | FR-023 |
+| NotAgileImport | Explain Agile import only | *(none)* | FR-014 |
+| WrongMeterKind | Gas/export explanation | *(none)* | FR-020 |
+| NoEligibleImportMeter | Explain none on account | *(none)* | FR-021 |
+| AgreementOverlap | Narrow period; no total | *(none)* | FR-013 |
+| InvalidPeriod | Date / twelve-month validation | *(none)* | FR-002 |
+| Unexpected | Generic message | Same step | FR-022 |
+
+`AgilePeriodCostError` carries `IsRetryable` and `RetryStep` aligned with [data-model.md](../data-model.md) `UserVisibleError`. Never include API keys, tokens, or full consumption dumps in messages (FR-022).
 
 ## IAnalysisPeriodPresets
 
@@ -74,8 +81,11 @@ public interface IAnalysisPeriodPresets
   /// <summary>Computes preset ranges; end date respects existing customer end or yesterday (FR-003a).</summary>
   AnalysisPeriod Compute(PresetKind kind, DateOnly? customerEndDate, DateOnly ukYesterday);
 
-  /// <summary>Returns true when dates pass FR-002 (inclusive, end ≤ yesterday).</summary>
+  /// <summary>Returns true when dates pass FR-002 (inclusive, end ≤ yesterday, twelve-month cap with month-end clamping).</summary>
   bool IsValidRange(DateOnly start, DateOnly end, DateOnly ukYesterday);
+
+  /// <summary>Earliest allowed start for an end date per FR-002 month-end clamping.</summary>
+  DateOnly MinStartDateForEnd(DateOnly endDate);
 }
 ```
 
@@ -121,10 +131,15 @@ Maps to [data-model.md](../data-model.md) `PeriodCost` plus:
 
 - `GapSummary NoPublishedRate`
 - `GapSummary MissingReadings`
-- `IReadOnlyDictionary<DateOnly, int> DailyEnergyCostPence`
-- `IReadOnlyDictionary<DateOnly, decimal> DailyIncludedKwh`
+- `int MatchedHalfHourCount` (zero → UI omits FR-017 chart)
+- `IReadOnlyDictionary<DateOnly, int>? DailyEnergyCostPence` (null when chart omitted)
+- `IReadOnlyDictionary<DateOnly, decimal>? DailyIncludedKwh`
 
 Money integers are **pence** internally; UI formats to pounds for display (FR-009).
+
+## Operation timeouts (web layer)
+
+The web host MUST cancel each preparation call via `CancellationToken` linked to a **30 second** timeout from when the step’s in-progress UI is shown (FR-023). Map timeout to `PreparationTimedOut` with retry for that step. Calculator and preset logic remain synchronous and are not subject to this watchdog except when wrapped inside `GetPeriodCostAsync`.
 
 ## Configuration binding (web host)
 
