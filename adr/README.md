@@ -35,4 +35,4 @@ Approved binding decisions use **Accepted**. Amend with an inline status note (s
 
 | ADR | Title | Status | Agent note |
 | --- | --- | --- | --- |
-| *(none yet)* | | | |
+| [adr-0001](adr-0001-blazor-blueprint-tier-2-components.md) | Blazor Blueprint Tier 2 (styled Components) | **Accepted** | Binding - default UI tier; primitives only per ADR exceptions |

@@ -6,6 +6,8 @@ Read [GOALS.md](GOALS.md), [SCOPE.md](SCOPE.md), [CONVENTIONS.md](CONVENTIONS.md
 
 ## Development
 
+There are no `.csproj` files under `src/` or `tests/` yet. After application projects are added to [Octopus.TariffAnalyser.slnx](Octopus.TariffAnalyser.slnx), run:
+
 ```bash
 bash scripts/verify-no-em-dash.sh
 dotnet format Octopus.TariffAnalyser.slnx --verify-no-changes
@@ -13,7 +15,7 @@ dotnet build Octopus.TariffAnalyser.slnx -c Release -warnaserror
 dotnet test Octopus.TariffAnalyser.slnx -c Release --no-build
 ```
 
-For documentation-only or mixed changes, run `bash scripts/verify-no-em-dash.sh` to guard against em dashes in product-scope markdown.
+For documentation-only or planning changes today, run `bash scripts/verify-no-em-dash.sh` to guard against em dashes in product-scope markdown.
 
 ## Pull requests
 

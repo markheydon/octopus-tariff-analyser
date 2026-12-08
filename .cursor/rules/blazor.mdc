@@ -11,6 +11,15 @@ Follow `CONVENTIONS.md` and `AGENTS.md`. For **BlazorBlueprint** (`Bb*` componen
 - UK English in user-facing strings.
 - Do not add NuGet packages without explicit user instruction.
 
+## Blazor Blueprint tier (ADR-0001)
+
+Binding decision: [adr/adr-0001-blazor-blueprint-tier-2-components.md](../../adr/adr-0001-blazor-blueprint-tier-2-components.md).
+
+- **Default:** Tier 2 **styled** components from `BlazorBlueprint.Components` (`search_components` → `get_component`).
+- **Primitives:** Use for required layout or infrastructure only (for example `BbPortalHost`), or when MCP search shows **no** styled component; then `get_primitive` and note the gap in the change.
+- **Do not** build feature UI from headless primitives when a styled `Bb*` component covers the need.
+- **Patterns and blueprints:** Use `get_patterns` and `list_blueprints` / `get_blueprint` to compose **styled** components and layouts, not as a primitives-first shortcut.
+
 ## Blazor Blueprint MCP
 
 Configured in [`.cursor/mcp.json`](../mcp.json). Use the `blazorblueprint` namespace.
@@ -18,11 +27,12 @@ Configured in [`.cursor/mcp.json`](../mcp.json). Use the `blazorblueprint` names
 | When | MCP tool |
 | --- | --- |
 | Host setup, stylesheets, services, render modes | `get_setup` |
-| Find or look up a `Bb*` component API | `search_components`, then `get_component` |
-| Headless primitives, portal host, overlays | `get_primitive`, `get_patterns` |
+| Any feature UI control or surface | `search_components`, then `get_component` (Tier 2 default) |
+| Composition recipes for styled components | `get_patterns` |
 | Page or layout starting points | `list_blueprints`, `get_blueprint` |
 | Lucide or other icon names | `list_icon_libraries`, `validate_icon` |
 | Library version vs docs | `get_version` |
+| No styled component after search; or ADR-0001 infrastructure types | `get_primitive` |
 
 Prefer `search_components` / `get_component` over inventing parameters. Check `list_blueprints` before building common layouts from scratch.
 

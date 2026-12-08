@@ -2,7 +2,7 @@
 
 **Project:** Octopus Tariff Analyser
 **Owner:** Mark Heydon
-**Last updated:** 6 December 2026
+**Last updated:** 8 December 2026
 
 ---
 
@@ -34,7 +34,7 @@ This sits above individual slices. Later slices may add comparisons, breakdowns,
 
 ## Success Looks Like
 
-- A customer (or contributor) can run the tool end-to-end with their dashboard API key and get understandable money totals with VAT basis stated (see [docs/explanation/calculation-defaults.md](docs/explanation/calculation-defaults.md)).
+- A customer (or contributor) can run the tool end-to-end with their dashboard API key and get understandable money totals with VAT basis stated (see [docs/explanation/calculation-defaults.md](docs/explanation/calculation-defaults.md)). That outcome is the v1 target; the repository is still pre-implementation (see [README.md](README.md)).
 - Each shipped report or feature answers a customer question about their Agile use or cost, and leaves them better able to decide whether to use less energy or reduce household bills.
 - Historical facts (what happened) are always distinguishable from counterfactuals (what the same consumption would have cost on another tariff).
 - The repository is a credible sample of building a real product on `OctopusEnergy.Client`.
@@ -65,3 +65,4 @@ This sits above individual slices. Later slices may add comparisons, breakdowns,
 |---|---|---|
 | 4 December 2026 | Initial product goals | Bootstrap from csharp-oss-template |
 | 6 December 2026 | Customer-value principle in Why This Exists, Customer value, and Success Looks Like | Reports and features must help a customer understand Agile use and cost, and decide for themselves about energy use and household bills |
+| 8 December 2026 | Success Looks Like clarifies pre-implementation repository state | Align goals with empty `src/` / `tests/` until R1 ships |

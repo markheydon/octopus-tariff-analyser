@@ -1,29 +1,3 @@
-<!--
-Sync Impact Report
-- Version change: 1.0.0 → 2.0.0
-- Modified principles:
-  - I. Octopus integration via SDK only → I. Single integration boundary
-  - II. Historical facts versus counterfactuals (retained; external references removed)
-  - III. Documented, testable calculation rules → III. Explicit, testable calculations
-  - IV. Scope discipline → IV. Specification-bounded scope
-  - V. Simplicity and proportionate design → V. Proportionate design
-- Added principles:
-  - VI. Security by design
-  - VII. Explicit error handling
-  - VIII. Independent testability
-  - IX. Complete documentation
-  - X. Visible progress while work is running
-  - XI. Separation of concerns
-  - XII. Requirement traceability
-- Added sections: Quality Gates, Compliance Review
-- Removed sections: Product and Technical Constraints; Delivery and Quality Gates
-- Follow-up TODOs: none
-- Relocated (not governance): runtime, test framework, package policy, Aspire
-  consumption, and the named Octopus client → tech-stack.md. Secret-handling
-  examples already live in SECURITY.md. Pull-request commands already live in
-  AGENTS.md. This report is scratch for review and is removed before commit.
--->
-
 # Octopus Tariff Analyser Constitution
 
 ## Core Principles

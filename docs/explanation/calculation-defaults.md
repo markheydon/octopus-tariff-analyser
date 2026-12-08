@@ -2,7 +2,7 @@
 
 **Audience:** anyone interpreting money totals from Octopus Tariff Analyser.
 
-**Status:** These rules are agreed for roadmap slice R1 and successors unless [SCOPE.md](../../SCOPE.md) or an [ADR](../../adr/) changes them. The application is still being built; behaviour will match this document as slices land.
+**Status:** VAT basis, interval rounding, and the refusal to blend overlapping agreements are fixed by the project constitution. This page explains them for readers. Those three rules change only by amending the constitution. Other calculation behaviour still changes through [SCOPE.md](../../SCOPE.md) or an [ADR](../../adr/). The application is still being built; behaviour will match this document as slices land.
 
 ---
 

@@ -14,12 +14,11 @@ Read before non-trivial changes:
 
 ## Language
 
-UK English in documentation, comments, and user-facing text. Do not use the em dash (U+2014); see `CONVENTIONS.md` (Documentation). To drop the em-dash CI check, run [scripts/remove-no-em-dash-ci.sh](scripts/remove-no-em-dash-ci.sh) or delete [`.github/workflows/no-em-dash.yml`](.github/workflows/no-em-dash.yml).
+UK English in documentation, comments, and user-facing text. Do not use the em dash (U+2014); see `CONVENTIONS.md` (Documentation). To drop the em-dash CI check, delete [`.github/workflows/no-em-dash.yml`](.github/workflows/no-em-dash.yml).
 
 ## Tech Stack
 
-- .NET 10.0 (SDK pinned in `global.json`).
-- xUnit v3 with Microsoft.Testing.Platform; NSubstitute when mocks are required; built-in asserts only.
+Technology choices are recorded in [plan/tech-stack.md](plan/tech-stack.md).
 
 ## Skills
 
@@ -42,9 +41,9 @@ UK English in documentation, comments, and user-facing text. Do not use the em d
 
 | Namespace | Use when |
 | --- | --- |
-| `blazorblueprint` | BlazorBlueprint UI: host setup, components, primitives, patterns, icons, and page blueprints |
+| `blazorblueprint` | BlazorBlueprint UI: **Tier 2 styled components by default** ([adr/adr-0001-blazor-blueprint-tier-2-components.md](adr/adr-0001-blazor-blueprint-tier-2-components.md)); host setup; patterns; icons; page blueprints; primitives only per ADR exceptions |
 
-Common tools: `get_setup`, `search_components`, `get_component`, `get_primitive`, `get_patterns`, `list_blueprints`, `get_blueprint`, `list_icon_libraries`, `validate_icon`, `get_version`.
+Typical workflow: `get_setup` (once per app), then `search_components` / `get_component` for feature UI. Also: `get_patterns`, `list_blueprints`, `get_blueprint`, `list_icon_libraries`, `validate_icon`, `get_version`. Use `get_primitive` only for ADR-0001 infrastructure or when no styled component exists after search.
 
 ### Project skills
 
@@ -64,7 +63,7 @@ Common tools: `get_setup`, `search_components`, `get_component`, `get_primitive`
 | Unclear which .NET specialist owns the work | `implementation-guardrails` for implementation; then `csharp-expert` (`dotnet` plugin) to pick the narrowest specialist | Invoke the specialist `csharp-expert` selects; skip `csharp-expert` when the request already names the target skill |
 | Pre-merge review | `code-review` | - |
 | Tests | `CONVENTIONS.md`, `.cursor/rules/testing.mdc` | `run-tests`, `platform-detection`, `code-testing`, `test-gap-analysis`, `testability-obstacle`, `assertion-quality`, `find-untested-sources`, `test-anti-patterns`; not `writing-mstest-tests` |
-| Blazor UI | `blazorblueprint` MCP (see above) | Plugin skills per [blazor.mdc](.cursor/rules/blazor.mdc); not `use-igniteui-blazor`, `create-blazor-project`, or `create-datadriven-aspnetcore` |
+| Blazor UI | [ADR-0001](adr/adr-0001-blazor-blueprint-tier-2-components.md) Tier 2 components + `blazorblueprint` MCP (see above) | Plugin skills per [blazor.mdc](.cursor/rules/blazor.mdc); not `use-igniteui-blazor`, `create-blazor-project`, or `create-datadriven-aspnetcore` |
 | NuGet / CPM | Explicit user approval in this file | `convert-to-cpm` when maintaining `Directory.Packages.props` |
 | EF Core | ADRs + conventions | `optimizing-ef-core-queries` |
 | Aspire / AppHost | `aspire` plugin router + `dotnet-inspect` | - |
@@ -135,7 +134,7 @@ Typical flow:
 
 Follow [plan/PULL_REQUEST_POLICY.md](plan/PULL_REQUEST_POLICY.md) and [`.github/PULL_REQUEST_TEMPLATE.md`](.github/PULL_REQUEST_TEMPLATE.md).
 
-Before opening a PR:
+Before opening a PR (when the solution contains projects):
 
 ```bash
 bash scripts/verify-no-em-dash.sh
@@ -143,6 +142,8 @@ dotnet format Octopus.TariffAnalyser.slnx --verify-no-changes
 dotnet build Octopus.TariffAnalyser.slnx -c Release -warnaserror
 dotnet test Octopus.TariffAnalyser.slnx -c Release --no-build
 ```
+
+Documentation-only changes still run `bash scripts/verify-no-em-dash.sh`. Build, format, and test commands apply once `src/` and `tests/` projects are referenced from the solution (see [README.md](README.md)).
 
 Title shape: `[Type] Imperative summary (#NNN)` with labels from [plan/LABEL_STRATEGY.md](plan/LABEL_STRATEGY.md).
 

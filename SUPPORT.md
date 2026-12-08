@@ -1,6 +1,6 @@
 # Support
 
-**Octopus Tariff Analyser** is under active bootstrap; there is no supported end-user release yet. Build and test instructions are in [README.md](README.md).
+**Octopus Tariff Analyser** is under active bootstrap: product rules and roadmaps are published, but there is no runnable application or supported end-user release yet. Environment setup and future build and test steps are in [README.md](README.md).
 
 ## Questions and bugs
 
