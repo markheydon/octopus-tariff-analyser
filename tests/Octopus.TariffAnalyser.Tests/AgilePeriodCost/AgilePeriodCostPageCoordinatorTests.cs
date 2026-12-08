@@ -138,6 +138,49 @@ public sealed class AgilePeriodCostPageCoordinatorTests
     }
 
     [Fact]
+    public async Task CommitPeriodRangeAsync_SupersedesInFlightCost_DoesNotThrowAndKeepsLatestResult()
+    {
+        const string account = "A-1";
+        const string meter = "M-1";
+        SetupTwoMeterAccount(account, meter, "M-2");
+        var firstPeriod = new AnalysisPeriod(new DateOnly(2024, 6, 1), new DateOnly(2024, 6, 15));
+        var secondPeriod = new AnalysisPeriod(new DateOnly(2024, 7, 1), new DateOnly(2024, 7, 15));
+        _service.GetDefaultPeriodAsync(account, meter, Arg.Any<CancellationToken>())
+            .Returns(Result<AnalysisPeriod>.Success(firstPeriod));
+
+        var callCount = 0;
+        var secondResult = CreateMinimalResult(energyChargePence: 77);
+        _service.GetPeriodCostAsync(Arg.Any<AgilePeriodCostRequest>(), Arg.Any<CancellationToken>())
+            .Returns(callInfo =>
+            {
+                callCount++;
+                if (callCount == 1)
+                {
+                    return HangUntilCancelled<PeriodCostResult>(callInfo);
+                }
+
+                return Task.FromResult(Result<PeriodCostResult>.Success(secondResult));
+            });
+
+        var coordinator = new AgilePeriodCostPageCoordinator(_service, _presets);
+        await coordinator.InitializeAsync(TestContext.Current.CancellationToken);
+        await coordinator.SelectMeterAsync(meter, TestContext.Current.CancellationToken);
+
+        var first = coordinator.CommitPeriodRangeAsync(
+            firstPeriod.StartDate,
+            firstPeriod.EndDate,
+            TestContext.Current.CancellationToken);
+        await coordinator.CommitPeriodRangeAsync(
+            secondPeriod.StartDate,
+            secondPeriod.EndDate,
+            TestContext.Current.CancellationToken);
+        await first;
+
+        Assert.Equal(UiSessionState.PeriodCostReady, coordinator.SessionState);
+        Assert.Equal(77, coordinator.PeriodCost!.EnergyChargePence);
+    }
+
+    [Fact]
     public async Task RetryAsync_MeterListFailure_OnlyReloadsMeters()
     {
         const string account = "A-1";

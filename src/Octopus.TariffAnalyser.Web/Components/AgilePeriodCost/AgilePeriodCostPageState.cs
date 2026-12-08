@@ -50,6 +50,7 @@ public sealed class AgilePeriodCostPageCoordinator : IAsyncDisposable
     private readonly IAnalysisPeriodPresets _presets;
     private readonly TimeSpan _preparationTimeout;
     private CancellationTokenSource? _loadCts;
+    private int _loadGeneration;
 
     public AgilePeriodCostPageCoordinator(
         IAgilePeriodCostService service,
@@ -298,8 +299,13 @@ public sealed class AgilePeriodCostPageCoordinator : IAsyncDisposable
 
         try
         {
-            var stepToken = BeginStepLoad(outerToken);
+            var stepToken = BeginStepLoad(outerToken, out var generation);
             var result = await _service.GetAccountsAsync(stepToken).ConfigureAwait(false);
+            if (!IsCurrentLoad(generation))
+            {
+                return;
+            }
+
             if (!result.IsSuccess)
             {
                 ApplyAccountListFailure(result.Error!);
@@ -322,6 +328,9 @@ public sealed class AgilePeriodCostPageCoordinator : IAsyncDisposable
             ApplyAccountListFailure(PreparationTimedOutError(PreparationRetryStep.AccountList));
             Notify();
         }
+        catch (OperationCanceledException)
+        {
+        }
     }
 
     private async Task LoadMetersForAccountAsync(string accountNumber, CancellationToken outerToken)
@@ -334,8 +343,13 @@ public sealed class AgilePeriodCostPageCoordinator : IAsyncDisposable
 
         try
         {
-            var stepToken = BeginStepLoad(outerToken);
+            var stepToken = BeginStepLoad(outerToken, out var generation);
             var result = await _service.GetMetersAsync(accountNumber, stepToken).ConfigureAwait(false);
+            if (!IsCurrentLoad(generation))
+            {
+                return;
+            }
+
             if (!result.IsSuccess)
             {
                 SessionState = UiSessionState.MeterListFailed;
@@ -362,6 +376,9 @@ public sealed class AgilePeriodCostPageCoordinator : IAsyncDisposable
             FailureError = PreparationTimedOutError(PreparationRetryStep.MeterList);
             Notify();
         }
+        catch (OperationCanceledException)
+        {
+        }
     }
 
     private async Task PrefillDefaultPeriodAsync(CancellationToken outerToken)
@@ -379,10 +396,15 @@ public sealed class AgilePeriodCostPageCoordinator : IAsyncDisposable
 
         try
         {
-            var stepToken = BeginStepLoad(outerToken);
+            var stepToken = BeginStepLoad(outerToken, out var generation);
             var defaultPeriod = await _service
                 .GetDefaultPeriodAsync(SelectedAccountNumber, SelectedMeterPointIdentifier, stepToken)
                 .ConfigureAwait(false);
+
+            if (!IsCurrentLoad(generation))
+            {
+                return;
+            }
 
             if (!defaultPeriod.IsSuccess)
             {
@@ -406,6 +428,9 @@ public sealed class AgilePeriodCostPageCoordinator : IAsyncDisposable
             FailureError = PreparationTimedOutError(PreparationRetryStep.PeriodCost);
             Notify();
         }
+        catch (OperationCanceledException)
+        {
+        }
     }
 
     private async Task StartPeriodCostAsync(DateOnly start, DateOnly end, CancellationToken outerToken)
@@ -423,7 +448,7 @@ public sealed class AgilePeriodCostPageCoordinator : IAsyncDisposable
 
         try
         {
-            var stepToken = BeginStepLoad(outerToken);
+            var stepToken = BeginStepLoad(outerToken, out var generation);
             var request = new AgilePeriodCostRequest(
                 SelectedAccountNumber,
                 SelectedMeterPointIdentifier,
@@ -431,6 +456,11 @@ public sealed class AgilePeriodCostPageCoordinator : IAsyncDisposable
                 end);
 
             var result = await _service.GetPeriodCostAsync(request, stepToken).ConfigureAwait(false);
+            if (!IsCurrentLoad(generation))
+            {
+                return;
+            }
+
             if (!result.IsSuccess)
             {
                 ApplyPeriodCostFailure(result.Error!);
@@ -449,6 +479,9 @@ public sealed class AgilePeriodCostPageCoordinator : IAsyncDisposable
             SessionState = UiSessionState.PeriodCostRetryableFailure;
             FailureError = PreparationTimedOutError(PreparationRetryStep.PeriodCost);
             Notify();
+        }
+        catch (OperationCanceledException)
+        {
         }
     }
 
@@ -524,14 +557,17 @@ public sealed class AgilePeriodCostPageCoordinator : IAsyncDisposable
             canRetry: true,
             retryStep: step);
 
-    private CancellationToken BeginStepLoad(CancellationToken outerToken)
+    private CancellationToken BeginStepLoad(CancellationToken outerToken, out int generation)
     {
+        generation = ++_loadGeneration;
         _loadCts?.Cancel();
         _loadCts?.Dispose();
         _loadCts = CancellationTokenSource.CreateLinkedTokenSource(outerToken);
         _loadCts.CancelAfter(_preparationTimeout);
         return _loadCts.Token;
     }
+
+    private bool IsCurrentLoad(int generation) => generation == _loadGeneration;
 
     private bool IsStepTimeout(CancellationToken outerToken) =>
         _loadCts is { IsCancellationRequested: true } && !outerToken.IsCancellationRequested;

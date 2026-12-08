@@ -8,6 +8,28 @@ namespace Octopus.TariffAnalyser.Tests.AgilePeriodCost;
 public sealed class AgilePeriodCostServiceValidationTests
 {
     [Fact]
+    public async Task GetPeriodCostAsync_BeforeAccountLoad_ReturnsAccessDenied()
+    {
+        var integration = Substitute.For<IOctopusEnergyIntegration>();
+        var calculator = Substitute.For<IAgilePeriodCalculator>();
+        var presets = new AnalysisPeriodPresets();
+        var service = new AgilePeriodCostService(integration, calculator, presets);
+
+        var request = new AgilePeriodCostRequest(
+            "A-1",
+            "1234567890123",
+            new DateOnly(2024, 1, 1),
+            new DateOnly(2024, 1, 7));
+
+        var result = await service.GetPeriodCostAsync(request, CancellationToken.None);
+
+        Assert.False(result.IsSuccess);
+        Assert.Equal(AgilePeriodCostErrorKind.AccessDenied, result.Error!.Kind);
+        Assert.Equal(PreparationRetryStep.AccountList, result.Error.RetryStep);
+        await integration.DidNotReceive().GetElectricityMeterAsync(Arg.Any<string>(), Arg.Any<string>(), Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
     public async Task GetPeriodCostAsync_AccountNotOnAllowList_ReturnsAccessDenied()
     {
         var integration = Substitute.For<IOctopusEnergyIntegration>();

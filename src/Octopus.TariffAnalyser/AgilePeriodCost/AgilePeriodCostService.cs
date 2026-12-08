@@ -206,8 +206,16 @@ public sealed class AgilePeriodCostService : IAgilePeriodCostService
             return InvalidPeriodError("Choose an account and electricity import meter.");
         }
 
-        if (_allowedAccounts.Count > 0 &&
-            !_allowedAccounts.Any(a => string.Equals(a.AccountNumber, request.AccountNumber, StringComparison.Ordinal)))
+        if (_allowedAccounts.Count == 0)
+        {
+            return new AgilePeriodCostError(
+                AgilePeriodCostErrorKind.AccessDenied,
+                "Load your Octopus accounts before requesting a period cost.",
+                canRetry: true,
+                retryStep: PreparationRetryStep.AccountList);
+        }
+
+        if (!_allowedAccounts.Any(a => string.Equals(a.AccountNumber, request.AccountNumber, StringComparison.Ordinal)))
         {
             return new AgilePeriodCostError(
                 AgilePeriodCostErrorKind.AccessDenied,
