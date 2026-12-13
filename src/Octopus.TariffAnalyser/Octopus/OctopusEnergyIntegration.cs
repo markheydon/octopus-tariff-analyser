@@ -45,7 +45,7 @@ public sealed class OctopusEnergyIntegration : IOctopusEnergyIntegration
 
             return Result<IReadOnlyList<AccountSummary>>.Success(summaries);
         }
-        catch (Exception ex) when (ex is OctopusEnergyApiException or OctopusEnergyHttpException or OctopusEnergyRequestException or OctopusEnergyKrakenException)
+        catch (Exception ex) when (ex is not OperationCanceledException)
         {
             return Result<IReadOnlyList<AccountSummary>>.Failure(MapException(ex));
         }
@@ -78,7 +78,7 @@ public sealed class OctopusEnergyIntegration : IOctopusEnergyIntegration
 
             return Result<IReadOnlyList<MeterSummary>>.Success(meters);
         }
-        catch (Exception ex) when (ex is OctopusEnergyApiException or OctopusEnergyHttpException or OctopusEnergyRequestException or OctopusEnergyKrakenException)
+        catch (Exception ex) when (ex is not OperationCanceledException)
         {
             return Result<IReadOnlyList<MeterSummary>>.Failure(MapException(ex));
         }
@@ -123,7 +123,7 @@ public sealed class OctopusEnergyIntegration : IOctopusEnergyIntegration
             return Result<MeterAgreementsSnapshot>.Success(
                 new MeterAgreementsSnapshot(serial, electricity.IsExport == true, agreements));
         }
-        catch (Exception ex) when (ex is OctopusEnergyApiException or OctopusEnergyHttpException or OctopusEnergyRequestException or OctopusEnergyKrakenException)
+        catch (Exception ex) when (ex is not OperationCanceledException)
         {
             return Result<MeterAgreementsSnapshot>.Failure(MapException(ex));
         }
@@ -197,7 +197,7 @@ public sealed class OctopusEnergyIntegration : IOctopusEnergyIntegration
 
             return Result<IReadOnlyList<HalfHourConsumption>>.Success(consumption);
         }
-        catch (Exception ex) when (ex is OctopusEnergyApiException or OctopusEnergyHttpException or OctopusEnergyRequestException or OctopusEnergyKrakenException)
+        catch (Exception ex) when (ex is not OperationCanceledException)
         {
             return Result<IReadOnlyList<HalfHourConsumption>>.Failure(MapException(ex));
         }
@@ -229,7 +229,7 @@ public sealed class OctopusEnergyIntegration : IOctopusEnergyIntegration
 
             return Result<IReadOnlyList<TariffChargeRecord>>.Success(charges);
         }
-        catch (Exception ex) when (ex is OctopusEnergyApiException or OctopusEnergyHttpException or OctopusEnergyRequestException or OctopusEnergyKrakenException)
+        catch (Exception ex) when (ex is not OperationCanceledException)
         {
             return Result<IReadOnlyList<TariffChargeRecord>>.Failure(MapException(ex));
         }
@@ -261,7 +261,7 @@ public sealed class OctopusEnergyIntegration : IOctopusEnergyIntegration
 
             return Result<IReadOnlyList<TariffChargeRecord>>.Success(charges);
         }
-        catch (Exception ex) when (ex is OctopusEnergyApiException or OctopusEnergyHttpException or OctopusEnergyRequestException or OctopusEnergyKrakenException)
+        catch (Exception ex) when (ex is not OperationCanceledException)
         {
             return Result<IReadOnlyList<TariffChargeRecord>>.Failure(MapException(ex));
         }
@@ -422,21 +422,8 @@ public sealed class OctopusEnergyIntegration : IOctopusEnergyIntegration
     }
 
     private static bool IsAccessDenied(OctopusEnergyApiException ex) =>
-        ex is { } && TryGetStatusCode(ex, out var code) && code is HttpStatusCode.Unauthorized or HttpStatusCode.Forbidden;
+        ex.StatusCode is HttpStatusCode.Unauthorized or HttpStatusCode.Forbidden;
 
     private static bool IsAccessDenied(OctopusEnergyHttpException ex) =>
         ex.StatusCode is HttpStatusCode.Unauthorized or HttpStatusCode.Forbidden;
-
-    private static bool TryGetStatusCode(OctopusEnergyApiException ex, out HttpStatusCode code)
-    {
-        var property = ex.GetType().GetProperty("StatusCode");
-        if (property?.GetValue(ex) is HttpStatusCode status)
-        {
-            code = status;
-            return true;
-        }
-
-        code = default;
-        return false;
-    }
 }

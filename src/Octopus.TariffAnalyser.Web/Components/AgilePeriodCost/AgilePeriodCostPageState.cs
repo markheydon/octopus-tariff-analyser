@@ -283,9 +283,10 @@ public sealed class AgilePeriodCostPageCoordinator : IAsyncDisposable
         BlockingError = null;
         Notify();
 
+        var generation = 0;
         try
         {
-            var stepToken = BeginStepLoad(outerToken, out var generation);
+            var stepToken = BeginStepLoad(outerToken, out generation);
             var result = await _service.GetAccountsAsync(stepToken).ConfigureAwait(false);
             if (!IsCurrentLoad(generation))
             {
@@ -314,8 +315,18 @@ public sealed class AgilePeriodCostPageCoordinator : IAsyncDisposable
             ApplyAccountListFailure(PreparationTimedOutError(PreparationRetryStep.AccountList));
             Notify();
         }
+        catch (OperationCanceledException) when (!IsCurrentLoad(generation))
+        {
+        }
         catch (OperationCanceledException)
         {
+            ApplyAccountListFailure(UnexpectedPreparationError(PreparationRetryStep.AccountList));
+            Notify();
+        }
+        catch (Exception)
+        {
+            ApplyAccountListFailure(UnexpectedPreparationError(PreparationRetryStep.AccountList));
+            Notify();
         }
     }
 
@@ -327,9 +338,10 @@ public sealed class AgilePeriodCostPageCoordinator : IAsyncDisposable
         ClearCostPresentation();
         Notify();
 
+        var generation = 0;
         try
         {
-            var stepToken = BeginStepLoad(outerToken, out var generation);
+            var stepToken = BeginStepLoad(outerToken, out generation);
             var result = await _service.GetMetersAsync(accountNumber, stepToken).ConfigureAwait(false);
             if (!IsCurrentLoad(generation))
             {
@@ -362,8 +374,20 @@ public sealed class AgilePeriodCostPageCoordinator : IAsyncDisposable
             FailureError = PreparationTimedOutError(PreparationRetryStep.MeterList);
             Notify();
         }
+        catch (OperationCanceledException) when (!IsCurrentLoad(generation))
+        {
+        }
         catch (OperationCanceledException)
         {
+            SessionState = UiSessionState.MeterListFailed;
+            FailureError = UnexpectedPreparationError(PreparationRetryStep.MeterList);
+            Notify();
+        }
+        catch (Exception)
+        {
+            SessionState = UiSessionState.MeterListFailed;
+            FailureError = UnexpectedPreparationError(PreparationRetryStep.MeterList);
+            Notify();
         }
     }
 
@@ -380,9 +404,10 @@ public sealed class AgilePeriodCostPageCoordinator : IAsyncDisposable
         ClearCostPresentation();
         Notify();
 
+        var generation = 0;
         try
         {
-            var stepToken = BeginStepLoad(outerToken, out var generation);
+            var stepToken = BeginStepLoad(outerToken, out generation);
             var defaultPeriod = await _service
                 .GetDefaultPeriodAsync(SelectedAccountNumber, SelectedMeterPointIdentifier, stepToken)
                 .ConfigureAwait(false);
@@ -414,8 +439,20 @@ public sealed class AgilePeriodCostPageCoordinator : IAsyncDisposable
             FailureError = PreparationTimedOutError(PreparationRetryStep.PeriodCost);
             Notify();
         }
+        catch (OperationCanceledException) when (!IsCurrentLoad(generation))
+        {
+        }
         catch (OperationCanceledException)
         {
+            SessionState = UiSessionState.PeriodCostRetryableFailure;
+            FailureError = UnexpectedPreparationError(PreparationRetryStep.PeriodCost);
+            Notify();
+        }
+        catch (Exception)
+        {
+            SessionState = UiSessionState.PeriodCostRetryableFailure;
+            FailureError = UnexpectedPreparationError(PreparationRetryStep.PeriodCost);
+            Notify();
         }
     }
 
@@ -432,9 +469,10 @@ public sealed class AgilePeriodCostPageCoordinator : IAsyncDisposable
         ClearCostPresentation();
         Notify();
 
+        var generation = 0;
         try
         {
-            var stepToken = BeginStepLoad(outerToken, out var generation);
+            var stepToken = BeginStepLoad(outerToken, out generation);
             var request = new AgilePeriodCostRequest(
                 SelectedAccountNumber,
                 SelectedMeterPointIdentifier,
@@ -466,8 +504,20 @@ public sealed class AgilePeriodCostPageCoordinator : IAsyncDisposable
             FailureError = PreparationTimedOutError(PreparationRetryStep.PeriodCost);
             Notify();
         }
+        catch (OperationCanceledException) when (!IsCurrentLoad(generation))
+        {
+        }
         catch (OperationCanceledException)
         {
+            SessionState = UiSessionState.PeriodCostRetryableFailure;
+            FailureError = UnexpectedPreparationError(PreparationRetryStep.PeriodCost);
+            Notify();
+        }
+        catch (Exception)
+        {
+            SessionState = UiSessionState.PeriodCostRetryableFailure;
+            FailureError = UnexpectedPreparationError(PreparationRetryStep.PeriodCost);
+            Notify();
         }
     }
 
@@ -540,6 +590,13 @@ public sealed class AgilePeriodCostPageCoordinator : IAsyncDisposable
         new(
             AgilePeriodCostErrorKind.PreparationTimedOut,
             "That step took too long. Try again, or choose a shorter period if loading your Agile cost.",
+            canRetry: true,
+            retryStep: step);
+
+    private static AgilePeriodCostError UnexpectedPreparationError(PreparationRetryStep step) =>
+        new(
+            AgilePeriodCostErrorKind.Unexpected,
+            "Something went wrong while preparing your Agile cost. Please try again.",
             canRetry: true,
             retryStep: step);
 

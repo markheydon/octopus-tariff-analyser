@@ -77,6 +77,11 @@ public sealed class AgilePeriodCostService : IAgilePeriodCostService
         string meterPointIdentifier,
         CancellationToken cancellationToken)
     {
+        if (ValidateAccountMeterSelection(accountNumber, meterPointIdentifier) is { } selectionError)
+        {
+            return Result<AnalysisPeriod>.Failure(selectionError);
+        }
+
         var meterResult = await _integration.GetElectricityMeterAsync(accountNumber, meterPointIdentifier, cancellationToken)
             .ConfigureAwait(false);
         if (!meterResult.IsSuccess)
@@ -206,6 +211,11 @@ public sealed class AgilePeriodCostService : IAgilePeriodCostService
             return InvalidPeriodError("Choose an account and electricity import meter.");
         }
 
+        return ValidateAccountMeterSelection(request.AccountNumber, request.MeterPointIdentifier);
+    }
+
+    private AgilePeriodCostError? ValidateAccountMeterSelection(string accountNumber, string meterPointIdentifier)
+    {
         if (_allowedAccounts.Count == 0)
         {
             return new AgilePeriodCostError(
@@ -215,7 +225,7 @@ public sealed class AgilePeriodCostService : IAgilePeriodCostService
                 retryStep: PreparationRetryStep.AccountList);
         }
 
-        if (!_allowedAccounts.Any(a => string.Equals(a.AccountNumber, request.AccountNumber, StringComparison.Ordinal)))
+        if (!_allowedAccounts.Any(a => string.Equals(a.AccountNumber, accountNumber, StringComparison.Ordinal)))
         {
             return new AgilePeriodCostError(
                 AgilePeriodCostErrorKind.AccessDenied,
@@ -224,9 +234,9 @@ public sealed class AgilePeriodCostService : IAgilePeriodCostService
                 retryStep: PreparationRetryStep.PeriodCost);
         }
 
-        if (_allowedMetersByAccount.TryGetValue(request.AccountNumber, out var meters) &&
+        if (_allowedMetersByAccount.TryGetValue(accountNumber, out var meters) &&
             !meters.Any(m =>
-                string.Equals(m.MeterPointIdentifier, request.MeterPointIdentifier, StringComparison.Ordinal) &&
+                string.Equals(m.MeterPointIdentifier, meterPointIdentifier, StringComparison.Ordinal) &&
                 string.Equals(m.FuelLabel, "Electricity import", StringComparison.Ordinal)))
         {
             return new AgilePeriodCostError(
@@ -251,15 +261,10 @@ public sealed class AgilePeriodCostService : IAgilePeriodCostService
             .First();
     }
 
-    private static DateOnly AgreementLastUkDay(TariffAgreement agreement, DateOnly ukYesterday)
-    {
-        if (agreement.ValidTo is not { } validTo)
-        {
-            return ukYesterday;
-        }
-
-        return DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(validTo, OctopusEnergyTime.EuropeLondon).DateTime);
-    }
+    private static DateOnly AgreementLastUkDay(TariffAgreement agreement, DateOnly ukYesterday) =>
+        agreement.ValidTo is null
+            ? ukYesterday
+            : TariffAgreementValidity.LastCoveredUkDate(agreement) ?? ukYesterday;
 
     private static DateOnly GetUkYesterday()
     {

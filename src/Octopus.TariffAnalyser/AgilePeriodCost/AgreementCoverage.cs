@@ -87,13 +87,7 @@ public static class AgreementCoverage
         var periodStart = period.StartDate.ToDateTime(TimeOnly.MinValue);
         var periodEndExclusive = period.EndDate.AddDays(1).ToDateTime(TimeOnly.MinValue);
 
-        var agreementStartDate = DateOnly.FromDateTime(
-            TimeZoneInfo.ConvertTime(agreement.ValidFrom, OctopusEnergyTime.EuropeLondon).DateTime);
-        var agreementEndDate = agreement.ValidTo is { } validTo
-            ? DateOnly.FromDateTime(
-                TimeZoneInfo.ConvertTime(validTo, OctopusEnergyTime.EuropeLondon).DateTime)
-            : DateOnly.MaxValue;
-
-        return agreementStartDate <= period.StartDate && agreementEndDate >= period.EndDate;
+        return TariffAgreementValidity.StartUkDate(agreement) <= period.StartDate
+            && TariffAgreementValidity.LastCoveredUkDateOrMax(agreement) >= period.EndDate;
     }
 }

@@ -8,6 +8,19 @@ namespace Octopus.TariffAnalyser.Tests.AgilePeriodCost;
 public sealed class AgilePeriodCostServiceValidationTests
 {
     [Fact]
+    public async Task GetDefaultPeriodAsync_BeforeAccountLoad_ReturnsAccessDenied()
+    {
+        var integration = Substitute.For<IOctopusEnergyIntegration>();
+        var service = new AgilePeriodCostService(integration, Substitute.For<IAgilePeriodCalculator>(), new AnalysisPeriodPresets());
+
+        var result = await service.GetDefaultPeriodAsync("A-1", "MPAN-1", CancellationToken.None);
+
+        Assert.False(result.IsSuccess);
+        Assert.Equal(AgilePeriodCostErrorKind.AccessDenied, result.Error!.Kind);
+        await integration.DidNotReceive().GetElectricityMeterAsync(Arg.Any<string>(), Arg.Any<string>(), Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
     public async Task GetPeriodCostAsync_BeforeAccountLoad_ReturnsAccessDenied()
     {
         var integration = Substitute.For<IOctopusEnergyIntegration>();

@@ -172,16 +172,8 @@ public sealed class AgilePeriodCalculator : IAgilePeriodCalculator
         return sum;
     }
 
-    private static bool AgreementCoversCalendarDay(TariffAgreement agreement, DateOnly day)
-    {
-        var tz = OctopusEnergy.Client.OctopusEnergyTime.EuropeLondon;
-        var agreementStart = DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(agreement.ValidFrom, tz).DateTime);
-        var agreementEnd = agreement.ValidTo is { } validTo
-            ? DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(validTo, tz).DateTime)
-            : DateOnly.MaxValue;
-
-        return agreementStart <= day && agreementEnd >= day;
-    }
+    private static bool AgreementCoversCalendarDay(TariffAgreement agreement, DateOnly day) =>
+        TariffAgreementValidity.CoversUkCalendarDay(agreement, day);
 
     private static Dictionary<DateOnly, decimal> CreateDailyDecimalDictionary(AnalysisPeriod period) =>
         periodDays(period).ToDictionary(day => day, _ => 0m);

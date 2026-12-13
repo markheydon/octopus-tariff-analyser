@@ -11,6 +11,10 @@ internal static class AgilePeriodCalculatorTestSupport
         OctopusEnergyTime.AssumeEuropeLondon(
             DateTime.SpecifyKind(date.ToDateTime(TimeOnly.MinValue), DateTimeKind.Unspecified));
 
+    /// <summary>Exclusive agreement end at UK midnight immediately after the last covered day.</summary>
+    internal static DateTimeOffset ExclusiveAgreementValidTo(DateOnly lastCoveredDay) =>
+        UkMidnight(lastCoveredDay.AddDays(1));
+
     internal static AnalysisPeriod SingleUkDay(DateOnly day) => new(day, day);
 
     internal static TariffAgreement OpenAgileAgreement(DateOnly coverFrom) =>
