@@ -111,8 +111,7 @@
         return $"{MeterOptionLabel(meter)} - {reason}";
     }
 
-    private static bool IsDisabledInPicker(MeterSummary meter) =>
-        meter is { IsSelectableForAgileCost: false, FuelLabel: "Electricity import" };
+    private static bool IsDisabledInPicker(MeterSummary meter) => !meter.IsSelectableForAgileCost;
 
     private string MeterDisplayText(string meterPointId)
     {

@@ -16,6 +16,8 @@
                        ShowPresets="false"
                        ShowTwoMonths="true"
                        MaxDate="@_maxDate"
+                       FirstDayOfWeek="DayOfWeek.Monday"
+                       DateFormat="@UkDateFormat"
                        Disabled="Disabled"
                        Placeholder="Choose UK dates" />
 
@@ -31,6 +33,8 @@
 </div>
 
 @code {
+    private const string UkDateFormat = "dd/MM/yyyy";
+
     private static readonly PresetKind[] PresetList =
     [
         PresetKind.Last7Days,
