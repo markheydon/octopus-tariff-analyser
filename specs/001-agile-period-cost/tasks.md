@@ -58,7 +58,7 @@ Repository root layout per [plan.md](./plan.md): `src/Octopus.TariffAnalyser/`, 
 - [X] T017 Implement `AgilePeriodCostService` orchestration in `src/Octopus.TariffAnalyser/AgilePeriodCost/AgilePeriodCostService.cs`
 - [X] T018 Register core services in `src/Octopus.TariffAnalyser/DependencyInjection/ServiceCollectionExtensions.cs`
 - [X] T019 Configure AppHost secret parameter `octopus-energy-api-key` and `OctopusEnergy__ApiKey` on the web project in `src/Octopus.TariffAnalyser.AppHost/AppHost.cs`
-- [X] T020 Configure `src/Octopus.TariffAnalyser.Web/Program.cs` with ServiceDefaults and core DI (manual `IOctopusEnergyClient` per research.md octopus-energy-dotnet#122)
+- [X] T020 Configure `src/Octopus.TariffAnalyser.Web/Program.cs` with ServiceDefaults, `AddOctopusEnergyClient`, and core DI
 - [X] T061 Extend `IAnalysisPeriodPresets` and `AnalysisPeriodPresets` in `src/Octopus.TariffAnalyser/AgilePeriodCost/` with `MinStartDateForEnd` and FR-002 twelve-month validation with UK month-end clamping in `IsValidRange` per [contracts/agile-period-cost-application.md](./contracts/agile-period-cost-application.md)
 - [X] T062 [P] Add `AgilePeriodCostErrorKind.NoAccountsReturned`, `PreparationTimedOut`, `PreparationRetryStep` on `AgilePeriodCostError`, and `NoEligibleImportMeter` in `src/Octopus.TariffAnalyser/AgilePeriodCost/Errors/` per [contracts/agile-period-cost-application.md](./contracts/agile-period-cost-application.md) and [data-model.md](./data-model.md) `UserVisibleError` (`Code`, `Message`, `IsRetryable`, `RetryStep`, `UseNeutralAccessWording`)
 - [X] T063 [P] Add [data-model.md](./data-model.md) `PeriodCost.MatchedHalfHourCount` to `PeriodCostResult` in `src/Octopus.TariffAnalyser/AgilePeriodCost/PeriodCostResult.cs`; set `DailyEnergyCostPence` / `DailyIncludedKwh` to null when count is zero (FR-017); update `AgilePeriodCalculator` in `src/Octopus.TariffAnalyser/AgilePeriodCost/AgilePeriodCalculator.cs`
@@ -147,7 +147,7 @@ Repository root layout per [plan.md](./plan.md): `src/Octopus.TariffAnalyser/`, 
 
 - [X] T050 [P] Add XML documentation on public core APIs in `src/Octopus.TariffAnalyser/AgilePeriodCost/`
 - [X] T051 [P] Add FR-/SC- traceability comments on Blazor coordinator and page per [contracts/agile-period-cost-ui.md](./contracts/agile-period-cost-ui.md)
-- [X] T060 Align Octopus client host registration docs with manual `IOctopusEnergyClient` in [research.md](./research.md), [quickstart.md](./quickstart.md), and `ServiceCollectionExtensions.cs`
+- [X] T060 Align Octopus client host registration docs with `AddOctopusEnergyClient` in [research.md](./research.md), [quickstart.md](./quickstart.md), and `ServiceCollectionExtensions.cs`
 - [X] T080 [P] Refresh XML and traceability after T061–T079 and T083 (including T033–T037 baseline) in `src/Octopus.TariffAnalyser/AgilePeriodCost/` and `src/Octopus.TariffAnalyser.Web/Components/AgilePeriodCost/`
 - [X] T081 Run full manual validation checklist in [quickstart.md](./quickstart.md) (FR-003a triggers, message-only account gate, 30 second cap, chart omission, placeholders); fix gaps in web or core
 - [X] T082 Run `bash scripts/verify-no-em-dash.sh`, `dotnet format Octopus.TariffAnalyser.slnx`, Release build `-warnaserror`, and `dotnet test` per [AGENTS.md](../../AGENTS.md)

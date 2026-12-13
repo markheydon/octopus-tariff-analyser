@@ -23,7 +23,7 @@ Aspire AppHost must declare a matching secret parameter:
 builder.AddParameter("octopus-energy-api-key", secret: true);
 ```
 
-Wire it to `OctopusEnergy:ApiKey` on the web project (see [contracts/agile-period-cost-application.md](./contracts/agile-period-cost-application.md)). The host uses that key to construct `IOctopusEnergyClient` (manual registration while [octopus-energy-dotnet#122](https://github.com/markheydon/octopus-energy-dotnet/issues/122) is open; see `src/Octopus.TariffAnalyser.Web/Program.cs`).
+Wire it to `OctopusEnergy:ApiKey` on the web project (see [contracts/agile-period-cost-application.md](./contracts/agile-period-cost-application.md)). The host registers the client with `AddOctopusEnergyClient` (see `src/Octopus.TariffAnalyser.Web/Program.cs`).
 
 ## Run with Solo Dev Vault
 

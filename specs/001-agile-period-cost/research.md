@@ -34,7 +34,7 @@ Confirm the exact configuration section against `OctopusEnergyClientOptions` bin
 
 **Decision**: All remote Octopus access goes through **`OctopusEnergy.Client`** via **`IOctopusEnergyClient`**. The web host registers that interface before `AddAgilePeriodCostCore`. Application code uses SDK types and helpers (`ConsumptionPricePeriodMatching`, `ConsumptionInterval`, `TariffCharge`, account/meter models) and adds a thin **integration service** in the core library that maps SDK failures to explicit application errors (constitution VI and VII).
 
-**Host registration**: Prefer **`AddOctopusEnergyClient`** when it authenticates every API the app calls. Until [octopus-energy-dotnet#122](https://github.com/markheydon/octopus-energy-dotnet/issues/122) is fixed, `AddOctopusEnergyClient` uses handler-carried Basic auth that breaks GraphQL viewer queries; the web project registers `IOctopusEnergyClient` manually with client-carried auth (see `src/Octopus.TariffAnalyser.Web/Program.cs`). Revert to `AddOctopusEnergyClient` when the SDK fix ships.
+**Host registration**: **`AddOctopusEnergyClient`** in `src/Octopus.TariffAnalyser.Web/Program.cs`, with `OctopusEnergy:ApiKey` from configuration. From `OctopusEnergy.Client` 1.2.2, the registered handler skips HTTP Basic on `/graphql/` while REST paths and GraphQL JWT exchange on the client use the same key ([octopus-energy-dotnet#122](https://github.com/markheydon/octopus-energy-dotnet/issues/122)).
 
 **Rationale**: Constitution principle I (single integration boundary) and project [CONVENTIONS.md](../../CONVENTIONS.md). Billing-grade per-half-hour charge totals are **not** in the SDK; R1 calculator lives in `Octopus.TariffAnalyser` core, testable without live API (FR-024, constitution VIII).
 

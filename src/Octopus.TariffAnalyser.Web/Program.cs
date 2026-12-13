@@ -3,7 +3,7 @@ using BlazorBlueprint.Components;
 using Microsoft.AspNetCore.Localization;
 using Octopus.TariffAnalyser.DependencyInjection;
 using Octopus.TariffAnalyser.Web.Components;
-using OctopusEnergy.Client;
+using OctopusEnergy.Client.DependencyInjection;
 
 var ukCulture = CultureInfo.GetCultureInfo("en-GB");
 CultureInfo.DefaultThreadCurrentCulture = ukCulture;
@@ -30,20 +30,10 @@ builder.Services.AddBlazorBlueprintComponents(configureTheme: options =>
     options.PersistToLocalStorage = true;
 });
 
-var octopusApiKey = builder.Configuration["OctopusEnergy:ApiKey"]
-    ?? throw new InvalidOperationException("Configuration key 'OctopusEnergy:ApiKey' is not set.");
-
-// Workaround for https://github.com/markheydon/octopus-energy-dotnet/issues/122
-// AddOctopusEnergyClient uses handler-carried Basic auth; GraphQL viewer needs client-carried auth.
-builder.Services.AddHttpClient(OctopusEnergyClientOptions.DefaultHttpClientName, client =>
+builder.Services.AddOctopusEnergyClient(options =>
 {
-    client.BaseAddress = new Uri(OctopusEnergyClient.DefaultBaseUrl);
-});
-builder.Services.AddSingleton<IOctopusEnergyClient>(sp =>
-{
-    var httpClient = sp.GetRequiredService<IHttpClientFactory>()
-        .CreateClient(OctopusEnergyClientOptions.DefaultHttpClientName);
-    return new OctopusEnergyClient(octopusApiKey, httpClient);
+    options.ApiKey = builder.Configuration["OctopusEnergy:ApiKey"]
+        ?? throw new InvalidOperationException("Configuration key 'OctopusEnergy:ApiKey' is not set.");
 });
 
 builder.Services.AddAgilePeriodCostCore();
