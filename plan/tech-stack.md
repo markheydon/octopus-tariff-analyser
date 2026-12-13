@@ -1,11 +1,11 @@
 # Tech stack
 
 **Project:** Octopus Tariff Analyser
-**Last updated:** 8 December 2026
+**Last updated:** 13 December 2026
 
 Technology choices for this repository. How to write code is in [CONVENTIONS.md](../CONVENTIONS.md). Product boundaries are in [SCOPE.md](../SCOPE.md).
 
-**Repository state:** `src/` and `tests/` are empty; [Directory.Packages.props](../Directory.Packages.props) already pins versions for the stack below so the first slice can add projects without ad hoc package versions.
+**Repository state:** [Octopus.TariffAnalyser.slnx](../Octopus.TariffAnalyser.slnx) references the core library, Blazor web app, Aspire AppHost, ServiceDefaults, and xUnit test project for slice R1. Package versions are centralised in [Directory.Packages.props](../Directory.Packages.props). Layout: [docs/explanation/application-structure.md](../docs/explanation/application-structure.md).
 
 ## Runtime
 
@@ -41,7 +41,7 @@ Technology choices for this repository. How to write code is in [CONVENTIONS.md]
 
 ## Aspire
 
-When an AppHost is added under `src/`, model integrated resources there and consume them through that resource's dependency-injection registrations and integration clients. Do not invent a connection string for a resource the AppHost already models. [aspire.config.json](../aspire.config.json) is filled in when an AppHost project exists.
+The AppHost at `src/Octopus.TariffAnalyser.AppHost/` models the web project and secret parameters (for example `octopus-energy-api-key`). Consume integrated resources through the matching DI registrations and integration clients; do not invent connection strings for resources the AppHost already models. [aspire.config.json](../aspire.config.json) points at the AppHost project.
 
 ## Secrets
 

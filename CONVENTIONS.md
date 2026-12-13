@@ -3,7 +3,7 @@
 # Conventions
 
 **Project:** Octopus Tariff Analyser
-**Last updated:** 8 December 2026
+**Last updated:** 13 December 2026
 
 When in doubt, follow this file. Significant architecture changes need an ADR.
 
@@ -28,18 +28,27 @@ When in doubt, follow this file. Significant architecture changes need an ADR.
 ## Project Structure
 
 ```
-src/                          # application projects (empty until first slice)
-tests/                        # xUnit test projects (empty until first slice)
+src/
+├── Octopus.TariffAnalyser/           # calculation core, Octopus adapters (no UI)
+├── Octopus.TariffAnalyser.Web/       # Blazor Web App
+├── Octopus.TariffAnalyser.AppHost/   # .NET Aspire host
+└── Octopus.TariffAnalyser.ServiceDefaults/
+tests/
+└── Octopus.TariffAnalyser.Tests/
 docs/
 ├── README.md
+├── how-to/
+│   └── run-locally.md
 └── explanation/
+    ├── application-structure.md
     └── calculation-defaults.md
 specs/
-└── retrospective-agile-analysis/
-    └── roadmap.md
+├── retrospective-agile-analysis/
+│   └── roadmap.md
+└── 001-agile-period-cost/            # R1 Spec Kit slice
 ```
 
-[Intended layout](README.md#repository-layout) for slice **R1** and later: a core library (`Octopus.TariffAnalyser`), optional Aspire AppHost, ServiceDefaults, and Blazor Web front end, plus `Octopus.TariffAnalyser.Tests`. Add projects to [Octopus.TariffAnalyser.slnx](Octopus.TariffAnalyser.slnx) when they are created. Update this section when layout changes.
+All projects are referenced from [Octopus.TariffAnalyser.slnx](Octopus.TariffAnalyser.slnx). Narrative layout: [docs/explanation/application-structure.md](docs/explanation/application-structure.md). Update this section when projects or major folders change.
 
 ---
 

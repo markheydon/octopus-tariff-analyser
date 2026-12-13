@@ -27,7 +27,7 @@ Wire it to `OctopusEnergy:ApiKey` on the web project (see [contracts/agile-perio
 
 ## Run with Solo Dev Vault
 
-From repository root (after AppHost exists):
+From repository root:
 
 ```bash
 sv run aspire start

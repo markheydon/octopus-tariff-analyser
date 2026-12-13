@@ -2,7 +2,7 @@
 
 **Audience:** anyone interpreting money totals from Octopus Tariff Analyser.
 
-**Status:** VAT basis, interval rounding, and the refusal to blend overlapping agreements are fixed by the project constitution. This page explains them for readers. Those three rules change only by amending the constitution. Other calculation behaviour still changes through [SCOPE.md](../../SCOPE.md) or an [ADR](../../adr/). The application is still being built; behaviour will match this document as slices land.
+**Status:** VAT basis, interval rounding, and the refusal to blend overlapping agreements are fixed by the project constitution. This page explains them for readers. Those three rules change only by amending the constitution. Other calculation behaviour still changes through [SCOPE.md](../../SCOPE.md) or an [ADR](../../adr/). Slice **R1** implements these rules for personal Agile period cost; later slices extend comparison and breakdown behaviour without changing the constitution-backed defaults.
 
 ---
 
@@ -30,7 +30,7 @@ If we deliberately diverge from that rule, the change will be recorded in an ADR
 
 ## Tariff agreements in one analysis period
 
-If more than one electricity agreement applies in the chosen period, the tool **does not blend** tariffs into a single silent total. R1 will detect the condition, report it, and stop or require a narrower period (exact UX is defined in the R1 spec).
+If more than one electricity agreement applies in the chosen period, the tool **does not blend** tariffs into a single silent total. R1 detects the condition, reports it, and does not show a blended total (exact UX is defined in the [R1 spec](../../specs/001-agile-period-cost/spec.md)).
 
 ---
 

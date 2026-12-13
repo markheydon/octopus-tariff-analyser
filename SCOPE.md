@@ -1,7 +1,7 @@
 # Scope
 
 **Project:** Octopus Tariff Analyser
-**Last updated:** 8 December 2026
+**Last updated:** 13 December 2026
 
 Product direction: [ROADMAP.md](ROADMAP.md). v1 slice order and boundaries: [specs/retrospective-agile-analysis/roadmap.md](specs/retrospective-agile-analysis/roadmap.md).
 
@@ -12,7 +12,7 @@ Product direction: [ROADMAP.md](ROADMAP.md). v1 slice order and boundaries: [spe
 | Channel | Audience |
 | --- | --- |
 | [README.md](README.md) | Repository visitors: what the project is, dev environment, build and test once projects exist, secrets hygiene |
-| [docs/](docs/README.md) | Product-facing calculation rules and (as slices ship) usage how-tos |
+| [docs/](docs/README.md) | Product-facing calculation rules, local run how-to, and structure explanations |
 | [specs/](specs/) | Delivery slices and Spec Kit workflow when initialised |
 | [GOALS.md](GOALS.md), this file, [CONVENTIONS.md](CONVENTIONS.md) | Goals, boundaries, and coding rules for contributors and agents |
 
@@ -65,3 +65,4 @@ Do not implement without an explicit scope change.
 | 4 December 2026 | Calculation defaults table; documentation channel map; link user calc doc | Pre-R1 documentation pass |
 | 8 December 2026 | VAT, rounding, and no-blend rules follow the constitution | Those rules are no longer amendable from this file alone |
 | 8 December 2026 | README documentation channel notes pre-code bootstrap | `src/` and `tests/` are empty until R1 scaffolding lands |
+| 13 December 2026 | Documentation channel lists run and structure docs | R1 solution present; `docs/how-to` and `application-structure` added |
