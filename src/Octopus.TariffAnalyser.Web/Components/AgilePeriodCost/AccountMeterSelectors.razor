@@ -23,6 +23,7 @@
             <BbSelect TValue="string"
                       Value="@SelectedMeterPointIdentifier"
                       ValueChanged="OnMeterChangedAsync"
+                      DisplayTextSelector="MeterDisplayText"
                       Disabled="MeterDisabled"
                       AriaLabel="Meter"
                       Class="bb:w-full bb:max-w-md">
@@ -112,6 +113,12 @@
 
     private static bool IsDisabledInPicker(MeterSummary meter) =>
         meter is { IsSelectableForAgileCost: false, FuelLabel: "Electricity import" };
+
+    private string MeterDisplayText(string meterPointId)
+    {
+        var meter = Meters.FirstOrDefault(m => m.MeterPointIdentifier == meterPointId);
+        return meter is null ? meterPointId : MeterOptionLabel(meter);
+    }
 
     private Task OnAccountChangedAsync(string? accountNumber) => AccountChanged.InvokeAsync(accountNumber);
 

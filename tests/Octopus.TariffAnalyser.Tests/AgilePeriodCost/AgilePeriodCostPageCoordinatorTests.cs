@@ -34,6 +34,35 @@ public sealed class AgilePeriodCostPageCoordinatorTests
     }
 
     [Fact]
+    public async Task SelectAccountAsync_SoleEligibleImportMeter_AwaitsCostTriggerWithoutGetPeriodCost()
+    {
+        const string account = "A-Sycamore";
+        const string meter = "1610019015338";
+        var defaultPeriod = new AnalysisPeriod(new DateOnly(2024, 6, 1), new DateOnly(2024, 6, 30));
+        _service.GetAccountsAsync(Arg.Any<CancellationToken>())
+            .Returns(Result<IReadOnlyList<AccountSummary>>.Success([
+                new AccountSummary(account, "152 Sycamore Court"),
+                new AccountSummary("A-Other", "Other address"),
+            ]));
+        _service.GetMetersAsync(account, Arg.Any<CancellationToken>())
+            .Returns(Result<IReadOnlyList<MeterSummary>>.Success([
+                new MeterSummary(meter, "Electricity import", "152 SYCAMORE COURT", true, true, null),
+            ]));
+        _service.GetDefaultPeriodAsync(account, meter, Arg.Any<CancellationToken>())
+            .Returns(Result<AnalysisPeriod>.Success(defaultPeriod));
+
+        var coordinator = new AgilePeriodCostPageCoordinator(_service, _presets);
+        await coordinator.InitializeAsync(TestContext.Current.CancellationToken);
+        await coordinator.SelectAccountAsync(account, TestContext.Current.CancellationToken);
+
+        Assert.Equal(meter, coordinator.SelectedMeterPointIdentifier);
+        Assert.Equal(UiSessionState.AwaitingCostTrigger, coordinator.SessionState);
+        Assert.Equal(defaultPeriod.StartDate, coordinator.PeriodStart);
+        Assert.Equal(defaultPeriod.EndDate, coordinator.PeriodEnd);
+        await _service.DidNotReceive().GetPeriodCostAsync(Arg.Any<AgilePeriodCostRequest>(), Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
     public async Task SelectMeterAsync_DoesNotCallGetPeriodCost()
     {
         const string account = "A-1";

@@ -59,18 +59,31 @@
     private DateRange? _range;
     private DateTime _maxDate;
     private string? _validationMessage;
+    private bool _suppressRangeCommit;
 
     protected override void OnParametersSet()
     {
         _maxDate = UkCalendar.Yesterday.ToDateTime(TimeOnly.MinValue);
         if (Start is not null && End is not null)
         {
-            _range = DateRange.Create(Start.Value.ToDateTime(TimeOnly.MinValue), End.Value.ToDateTime(TimeOnly.MinValue));
+            var synced = DateRange.Create(Start.Value.ToDateTime(TimeOnly.MinValue), End.Value.ToDateTime(TimeOnly.MinValue));
+            if (!SameRange(_range, synced))
+            {
+                _suppressRangeCommit = true;
+                _range = synced;
+            }
         }
     }
 
     private async Task OnRangeCommittedAsync(DateRange? range)
     {
+        if (_suppressRangeCommit)
+        {
+            _suppressRangeCommit = false;
+            _range = range;
+            return;
+        }
+
         _range = range;
         _validationMessage = null;
         if (range is null)
@@ -105,6 +118,11 @@
         var earliest = PresetsService.MinStartDateForEnd(end);
         return $"The start date cannot be earlier than {earliest:dd MMM yyyy} for the chosen end date (twelve UK calendar months).";
     }
+
+    private static bool SameRange(DateRange? left, DateRange? right) =>
+        left is not null && right is not null
+        && left.Start == right.Start
+        && left.End == right.End;
 
     private static string PresetLabel(PresetKind kind) => kind switch
     {
