@@ -60,8 +60,8 @@ Represents the dashboard API key permission. **Never** stored in domain results 
 **Selection rules**:
 
 - Only **electricity import** meters with at least one Agile import agreement history may run period cost (FR-014).
-- Never-on-Agile import: listed, **not selectable**, `IneligibleReason` set (FR-014).
-- Gas/export selection shows explanation, no cost (FR-020 acceptance scenario 4).
+- When `IsSelectableForAgileCost` is false: meter appears in the open list as a **disabled** picker item with `IneligibleReason` on the option (never-on-Agile import, gas, electricity export). The customer cannot select it to start costing.
+- Costing requires exactly one supplier register serial for the import meter point; zero or multiple serials yield blocking `WrongMeterKind` at read time (FR-014).
 
 ## TariffAgreement
 
@@ -75,7 +75,7 @@ Represents the dashboard API key permission. **Never** stored in domain results 
 **Transitions**:
 
 - **Single agreement covers period**: costing allowed.
-- **Overlap >1 electricity agreement in period**: `AgreementOverlap` error, no total (FR-013).
+- **Overlap >1 electricity agreement in period**: `AgreementOverlap` error, no total (FR-013). Overlap checks treat inclusive UK period bounds as Europe/London-local instants (`AgreementCoverage` uses `OctopusEnergyTime.AssumeEuropeLondon` for window edges).
 
 ## AnalysisPeriod
 

@@ -58,12 +58,12 @@ Discriminated success or failure (constitution VII):
 
 | Kind | User-facing behaviour | Retry step | Spec |
 | --- | --- | --- | --- |
-| AccessDenied | Auth failed | AccountList or per failing call | FR-022 |
+| AccessDenied | Neutral access wording (no API/key/token labels); auth failed | AccountList or per failing call | FR-022 |
 | SupplierUnavailable | Transient | Same step that failed | FR-022 |
 | NoAccountsReturned | Neutral access wording; no API/key labels | AccountList | FR-022 |
 | PreparationTimedOut | Plain language; may suggest shorter period | Same step | FR-023 |
 | NotAgileImport | Explain Agile import only | *(none)* | FR-014 |
-| WrongMeterKind | Gas/export explanation | *(none)* | FR-020 |
+| WrongMeterKind | Wrong fuel, meter not on account, multi-serial MPAN, or missing serial (blocking) | *(none)* | FR-014, FR-020 |
 | NoEligibleImportMeter | Explain none on account | *(none)* | FR-021 |
 | AgreementOverlap | Narrow period; no total | *(none)* | FR-013 |
 | InvalidPeriod | Date / twelve-month validation | *(none)* | FR-002 |
@@ -119,7 +119,9 @@ Input types align with [data-model.md](../data-model.md). Output matches `Period
 
 `MeterPointIdentifier`, `FuelLabel`, `PropertyAddress`, `CanCostAgileImport` (bool), `IsSelectableForAgileCost` (bool), `IneligibleReason` (nullable; e.g. never on Agile, wrong fuel).
 
-When `IsSelectableForAgileCost` is false, UI shows the meter but must not start costing (FR-014, FR-021).
+When `IsSelectableForAgileCost` is false, UI lists the meter as a **disabled** picker item with `IneligibleReason` (gas, export, never-on-Agile) and must not start costing (FR-014, FR-021).
+
+**WrongMeterKind** examples (non-retryable): meter point not found on account; electricity meter with more than one register serial; gas/export if validated at service layer despite UI disabled state.
 
 ### AnalysisPeriod
 

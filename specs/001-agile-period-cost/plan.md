@@ -16,7 +16,7 @@ Deliver **R1**: a household-facing Blazor web app that answers what one electric
 
 **Primary Dependencies**:
 
-- `OctopusEnergy.Client` 1.2.1 (integration boundary)
+- `OctopusEnergy.Client` 1.2.2 (integration boundary)
 - `BlazorBlueprint.Components` 4.2.0 (UI)
 - Aspire AppHost SDK 17.0.1 (`Aspire.Hosting.AppHost`, ServiceDefaults packages)
 - `Microsoft.Extensions.Http.Resilience`, OpenTelemetry (via ServiceDefaults)
@@ -25,7 +25,7 @@ Deliver **R1**: a household-facing Blazor web app that answers what one electric
 
 **Testing**: xUnit v3 + MTP; NSubstitute for Octopus façade mocks; calculator tests without network
 
-**Target Platform**: Blazor Web App (Interactive Server default); local dev via Aspire dashboard and `sv run aspire start`
+**Target Platform**: Blazor Web App (Interactive Server, `prerender: false` on the app route); local dev via Aspire dashboard and `sv run aspire start`; AppHost launches the web project with the **https** launch profile (`https://localhost:7023` per `launchSettings.json`)
 
 **Project Type**: Multi-project web application (core library + Blazor host + Aspire AppHost)
 
@@ -132,11 +132,11 @@ Completed artifacts:
 
 ### Implementation notes for `/speckit-tasks`
 
-1. **AppHost first**: `AddProject` web + ServiceDefaults; `AddParameter("octopus-energy-api-key", secret: true)`; wire `OctopusEnergy__ApiKey` (confirm against `OctopusEnergyClientOptions`); update [aspire.config.json](../../aspire.config.json) when the Aspire CLI expects app metadata.
+1. **AppHost first**: `AddDotnetProject` web with `LaunchProfileName = "https"`; `AddParameter("octopus-energy-api-key", secret: true)`; wire `OctopusEnergy__ApiKey` (confirm against `OctopusEnergyClientOptions`); update [aspire.config.json](../../aspire.config.json) when the Aspire CLI expects app metadata.
 2. **Period presets (FR-003a)**: Pure `AnalysisPeriodPresets` in core (UK calendar, yesterday anchor, 12-month clip); UI binds preset buttons to computed dates without auto-clip on FR-013 failure.
 3. **Core calculator before UI polish**: Tests for spec worked examples (1.005/1.015 kWh, 100.5 pence rounding, negative totals).
 4. **Octopus façade**: Wrap SDK exceptions; never surface `ApiKey` or raw consumption in errors (FR-022); expose meter Agile eligibility and never-on-Agile disabled reason (FR-014).
-5. **Blazor host setup**: `AddBlazorBlueprintComponents` with `DetectSystemPreference = true`; `BbPortalHost`, `BbToastProvider`, `BbDialogProvider` in layout; blocking `theme-init.js`; Tailwind build per Blueprint `get_setup`.
+5. **Blazor host setup**: `AddBlazorBlueprintComponents` with `DetectSystemPreference = true` and `PersistToLocalStorage = true`; header `AppearanceControls` (System/Light/Dark, no `BbThemeSwitcher`); `BbPortalHost`, `BbToastProvider`, `BbDialogProvider` in layout; `en-GB` request culture; blocking `theme-init.js`; interactive routes with `prerender: false`; Tailwind build per Blueprint `get_setup`.
 6. **Loading coordinator**: Explicit page state machine (message-only account outcomes, selector skeletons, meter-only skeleton, cost prep with 30s watchdog) per [contracts/agile-period-cost-ui.md](./contracts/agile-period-cost-ui.md); presets/date cancel in-flight cost; prior result cleared on any new attempt.
 7. **Chart**: Build series for **every** UK day in range (zero-fill); verify SC-005 penny sum in tests.
 8. **ADR**: No new ADR unless implementation introduces a structural choice beyond ADR-0001 (UI) and existing Octopus boundary rules.

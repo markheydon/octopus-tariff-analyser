@@ -72,13 +72,12 @@ Calculator tests must fail if FR-005–FR-011 rounding or gap rules regress (SC-
 
 ## Manual UI validation checklist
 
-Open the Aspire dashboard URL for the web resource.
+Open the Aspire dashboard URL for the web resource, or browse directly to the HTTPS endpoint from the web **https** launch profile (`https://localhost:7023` when using default `launchSettings.json`).
 
 ### Theme (user story: appearance)
 
 - [ ] **System** mode tracks OS light/dark when you change OS theme (or use browser emulation).
 - [ ] **Light** and **Dark** override system and persist after refresh (no long flash of wrong theme on load).
-- [ ] `BbThemeSwitcher` changes accents without breaking layout.
 
 ### Progress and loading (FR-023, SC-006)
 
@@ -118,7 +117,7 @@ Open the Aspire dashboard URL for the web resource.
 - [ ] Closed meter shows everyday label when selected; **Choose meter** when multiple eligible and none chosen (FR-020).
 - [ ] Sole eligible import meter auto-selected after meters load; FR-003 dates prefilled (FR-021).
 - [ ] Meters show everyday fuel labels; meter id is secondary (FR-020).
-- [ ] Gas or export selection shows explanation, not Agile cost (FR-014, FR-020).
+- [ ] Gas and export meters appear as **disabled** picker options with a short reason; they cannot be selected for Agile cost (FR-014, FR-020).
 - [ ] Account with no FR-014-eligible electricity import meter shows explanation only; no period cost (FR-021).
 - [ ] Single account + single eligible meter: no extra summary block before cost (FR-018).
 

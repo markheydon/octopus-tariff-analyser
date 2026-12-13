@@ -31,6 +31,7 @@
 
 ## Notes
 
+- Documentation sync (2026-12-13): Spec Kit artefacts under `specs/001-agile-period-cost/` updated to match implementation (disabled gas/export/never-Agile picker items, header appearance without `BbThemeSwitcher`, multi-serial MPAN blocking). FR-005–FR-011 calculation rules unchanged.
 - Validation pass 1 (2026-12-08): all items passed.
 - Content quality: the spec names household outcomes, VAT-inclusive historical cost, and account/meter labels. It does not name languages, frameworks, libraries, or remote interfaces. Rounding and penny rules are product calculation rules required before a money figure can be shown.
 - Requirement completeness: no clarification markers. FR-005 to FR-011 fix the arithmetic, including negative rates and unmatched half-hours. FR-025 bounds the slice to R1. Assumptions record the effective unit rate (standing charge excluded), the default 12-month period ending yesterday, and the use of published VAT-inclusive rates.

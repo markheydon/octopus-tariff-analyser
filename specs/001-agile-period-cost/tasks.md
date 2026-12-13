@@ -10,9 +10,9 @@ description: "Task list for Personal Agile period cost (R1)"
 
 **Tests**: Calculator, preset, façade, and service validation tests without live Octopus (SC-002, SC-005). Coordinator session/timeout tests are **T083** (SC-006, FR-023, constitution VIII) after T064/T067.
 
-**Organization**: Tasks are grouped by user story (Phases 1–5). Unchecked tasks in Phases 2–4 are **spec-alignment** work: they align the first implementation pass with the revised spec (FR-002 `IsValidRange`, FR-003/FR-003a cost trigger, FR-017 zero-match chart omission, FR-022/FR-023 session rules). FR-017 cost/consumption toggle is baseline **T035**; zero-match omission is **T072**.
+**Organization**: Tasks are grouped by user story (Phases 1–5), convergence (Phase 6), and documentation sync (Phase 7). Spec-alignment work **T061–T079** and **T083** is complete; **T081–T082** merge gates passed.
 
-**Spec-alignment gate**: A checked task can reflect an interim baseline. The revised spec is not satisfied for merge until unchecked alignment tasks **T061–T079** and **T083** are complete and **T081–T082** pass. Follow the MVP chain **T061 → T064 → T067 → T070 → T072**, then **T083**, before treating US1 as spec-complete.
+**Status**: R1 implementation and spec-alignment are complete. Phase 7 keeps Spec Kit artefacts in sync with the codebase ([spec.md](./spec.md) status 2026-12-13).
 
 ## Format: `[ID] [P?] [Story] Description`
 
@@ -95,7 +95,7 @@ Repository root layout per [plan.md](./plan.md): `src/Octopus.TariffAnalyser/`, 
 - [X] T029 [US1] Implement `GetPeriodCostAsync` in `src/Octopus.TariffAnalyser/AgilePeriodCost/AgilePeriodCostService.cs` (FR-013, FR-024)
 - [X] T030 [P] [US1] Add Tailwind v4 build and Blueprint static assets in `src/Octopus.TariffAnalyser.Web/`
 - [X] T031 [US1] Add `MainLayout.razor`, portal hosts, and blocking `theme-init.js` in `src/Octopus.TariffAnalyser.Web/Components/Layout/` and `wwwroot/`
-- [X] T032 [US1] Implement appearance control (System / Light / Dark) and `BbThemeSwitcher` in `src/Octopus.TariffAnalyser.Web/Components/Layout/AppearanceControls.razor`
+- [X] T032 [US1] Implement three-way appearance control (System / Light / Dark) in `src/Octopus.TariffAnalyser.Web/Components/Layout/AppearanceControls.razor`; header chrome uses appearance only (no `BbThemeSwitcher`; see Phase 7 / [contracts/agile-period-cost-ui.md](./contracts/agile-period-cost-ui.md))
 - [X] T033 [US1] Add `AgilePeriodCostPage.razor` route and shell wiring selectors, period controls, result regions, and coordinator hook-up (baseline; session rules refined in T067–T074)
 - [X] T034 [US1] Implement `PeriodControls.razor` with presets and date range (baseline FR-003a; explicit cost trigger and FR-002 validation copy in T070)
 - [X] T035 [US1] Implement `DailyPeriodChart.razor` with `BbToggleGroup`: default **daily energy cost** view and switchable **daily consumption** on one shared UK date axis, binding [data-model.md](./data-model.md) `PeriodCost.DailyEnergyCostPence` and `PeriodCost.DailyIncludedKwh` (FR-017, SC-005). **Chart region omitted** when `PeriodCost.MatchedHalfHourCount == 0` in T072.
@@ -130,7 +130,7 @@ Repository root layout per [plan.md](./plan.md): `src/Octopus.TariffAnalyser/`, 
 - [X] T043 [P] [US2] Add façade mapping tests in `tests/Octopus.TariffAnalyser.Tests/Octopus/OctopusEnergyIntegrationMappingTests.cs`
 - [X] T047 [US2] Implement `WrongMeterKindNotice.razor` (FR-014, FR-020)
 - [X] T057 [US2] Implement `NoEligibleAgileImportNotice.razor` (FR-021)
-- [X] T059 [US2] Enable gas/export selection surfacing `WrongMeterKindNotice` without Agile cost (FR-014)
+- [X] T059 [US2] List gas/export with everyday labels; block Agile cost (FR-014). *Superseded for picker UX by disabled `BbSelectItem` rows with `IneligibleReason`; spec/contracts updated in T086.*
 - [X] T075 [US2] Update `AccountMeterSelectors.razor`: closed account placeholder **Choose account** when none selected (FR-019); closed meter placeholder **Choose meter** when multiple FR-014-eligible import meters and none selected; closed meter shows everyday label only when selected (not `Meter.MeterPointIdentifier` alone) (FR-020, FR-021)
 - [X] T076 [US2] While `LoadingMeters`, show meter-area skeleton only, lock account switching, and clear stale meters in `AgilePeriodCostPage.razor` (FR-023)
 - [X] T077 [US2] Auto-select sole eligible import meter after meter load without starting period cost; prefill FR-003 dates only (depends on T067) in `AgilePeriodCostPageCoordinator` (FR-021)
@@ -216,7 +216,7 @@ src/Octopus.TariffAnalyser.Web/Components/AgilePeriodCost/PeriodControls.razor
 
 ## Notes
 
-- Existing components from the first implementation pass remain; Phase 3–4 **unchecked** tasks are spec-alignment refactors, not greenfield rewrites
+- Phase 3–4 spec-alignment refactors are complete; Phase 7 (T086) keeps documentation aligned with the shipped UI
 - Presets and FR-013 must never silently clip customer dates (FR-003a, spec clarifications)
 - Package versions stay in [Directory.Packages.props](../../Directory.Packages.props)
 - FR-025 exclusions unchanged
@@ -224,5 +224,11 @@ src/Octopus.TariffAnalyser.Web/Components/AgilePeriodCost/PeriodControls.razor
 
 ## Phase 6: Convergence
 
-- [X] T084 Replace `AccessDenied` user-visible messages in `src/Octopus.TariffAnalyser/Octopus/OctopusEnergyIntegration.cs` `MapException` with neutral access wording that does not use API, key, or token labels per FR-022 and constitution VI; add a façade unit test asserting retryable access-denied copy contains no API/key/token labels (contradicts)
+- [X] T084 Replace `AccessDenied` user-visible messages in `src/Octopus.TariffAnalyser/Octopus/OctopusEnergyIntegration.cs` `MapException` with neutral access wording that does not use API, key, or token labels per FR-022 and constitution VI; add a façade unit test asserting retryable access-denied copy contains no API/key/token labels
 - [X] T085 Add `AgilePeriodCostPageCoordinator` unit tests in `tests/Octopus.TariffAnalyser.Tests/AgilePeriodCost/AgilePeriodCostPageCoordinatorTests.cs` that when a preparation step exceeds the 30 second watchdog the coordinator maps to `PreparationTimedOut` with the correct `PreparationRetryStep` per T083, SC-006, and constitution VIII (partial)
+
+## Phase 7: Documentation sync (post-implementation)
+
+**Purpose**: Align Spec Kit artefacts with the shipped R1 implementation (2026-12-13).
+
+- [X] T086 Sync [spec.md](./spec.md), [plan.md](./plan.md), [research.md](./research.md), [data-model.md](./data-model.md), [contracts/](./contracts/), [quickstart.md](./quickstart.md), and [checklists/requirements.md](./checklists/requirements.md) with disabled meter picker, neutral access copy, appearance chrome, AppHost https profile, and `OctopusEnergy.Client` 1.2.2

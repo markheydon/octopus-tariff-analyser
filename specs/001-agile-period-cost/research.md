@@ -28,6 +28,8 @@ builder.AddProject<Projects.Octopus_TariffAnalyser_Web>("web")
 
 Confirm the exact configuration section against `OctopusEnergyClientOptions` binding (`OctopusEnergy:ApiKey` or documented equivalent) during implementation.
 
+**Local URL**: AppHost uses `AddDotnetProject(..., o => o.LaunchProfileName = "https")` so the web resource serves HTTPS on `https://localhost:7023` (see web `launchSettings.json`).
+
 ## Octopus integration boundary
 
 **Decision**: All remote Octopus access goes through **`OctopusEnergy.Client`** via **`IOctopusEnergyClient`**. The web host registers that interface before `AddAgilePeriodCostCore`. Application code uses SDK types and helpers (`ConsumptionPricePeriodMatching`, `ConsumptionInterval`, `TariffCharge`, account/meter models) and adds a thin **integration service** in the core library that maps SDK failures to explicit application errors (constitution VI and VII).
@@ -71,12 +73,12 @@ Confirm the exact configuration section against `OctopusEnergyClientOptions` bin
 | --- | --- |
 | Loading (FR-023, constitution X) | `BbSkeleton`, `BbSpinner`, `BbProgress`, optional `bb:shimmer` on status text |
 | Money headline | `BbCard`, typography via layout classes |
-| Account/meter choice | `BbSelect` or `BbCombobox`, `BbItem`, property address as primary label |
+| Account/meter choice | `BbSelect` + `BbSelectItem`; address and account number on account options; disabled items for ineligible meters |
 | Period | `BbDateRangePicker` (UK dates; validate in core) |
 | Chart (FR-017) | `BbBarChart` or `BbChart` via `BbChartContainer`; `BbTabs` or `BbToggleGroup` for cost vs kWh (one visible series) |
 | Gaps | `BbAlert` with expandable list (`BbCollapsible` + **Show all** after 10 times) |
 | Errors | `BbAlert` (destructive), `BbButton` retry |
-| Chrome | Minimal top bar: product title, `BbThemeSwitcher` |
+| Chrome | Minimal top bar: product title, three-way appearance `BbToggleGroup` (`AppearanceControls`) |
 
 **Tailwind**: Host project adds a **Tailwind v4 build** for page-level utilities (required by Blazor Blueprint blueprints); library CSS remains `_content/BlazorBlueprint.Components/blazorblueprint.css` + `themes.css` + blocking `theme-init.js`.
 
@@ -87,13 +89,14 @@ Confirm the exact configuration section against `OctopusEnergyClientOptions` bin
 
 ## Light, dark, and system theme
 
-**Decision**: Register `AddBlazorBlueprintComponents` with `DetectSystemPreference = true` and `PersistToLocalStorage = true`. Place **`BbThemeSwitcher`** in the layout (supports light/dark in the Mode section). Add a small **three-way appearance control** (System / Light / Dark) using `ThemeService` plus a dedicated `localStorage` key for mode preference when the built-in switcher does not expose “follow OS” as a persisted third state; **System** clears manual override and re-applies `prefers-color-scheme` via `ThemeService.InitializeAsync` semantics.
+**Decision**: Register `AddBlazorBlueprintComponents` with `DetectSystemPreference = true` and `PersistToLocalStorage = true`. Header chrome uses **`AppearanceControls`** only: a **three-way `BbToggleGroup`** (System / Light / Dark) that drives `ThemeService` and persists manual light/dark in `localStorage` key `ota-appearance-mode`; **System** removes that key and re-initialises theme. R1 does **not** ship `BbThemeSwitcher` in the layout (accent/radius tuning deferred).
 
-**Rationale**: User requirement matches ThemeService's OS detection on first visit; explicit System choice needs a thin app preference layered on ThemeService (research during implement: confirm whether a future Bb release adds three-way mode; if not, custom `BbToggleGroup` is sufficient).
+**Rationale**: Household layout stays minimal; system/light/dark satisfies the planning input without an extra theme customiser control.
 
 **Alternatives considered**:
 
-- **`BbDarkModeToggle` only**: No system option and no accent tuning; insufficient.
+- **`BbThemeSwitcher` in header**: Implemented initially; removed to reduce chrome; document in UI contract if reintroduced later.
+- **`BbDarkModeToggle` only**: No system option; insufficient.
 - **No `theme-init.js`**: Rejected; causes flash of wrong theme on load (MCP `get_setup`).
 
 ## Long-running operations and Blazor patterns

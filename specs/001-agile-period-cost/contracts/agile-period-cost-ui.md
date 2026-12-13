@@ -13,7 +13,7 @@ One primary route (for example `/` or `/agile-cost`) answers: “What did this i
 
 ```text
 +------------------------------------------------------------------+
-|  [Product title]                    [Appearance] [ThemeSwitcher] |
+|  [Product title]                              [Appearance]       |
 +------------------------------------------------------------------+
 |  Hero: short headline + one-line "historical fact, includes VAT" |
 +------------------------------------------------------------------+
@@ -62,13 +62,13 @@ Until `GetAccountsAsync` succeeds with **at least one** account:
 
 ## Account and meter selection (FR-019–FR-021, FR-014)
 
-- **`BbCombobox`** or **`BbSelect`** + **`BbItem`**: open list shows account number **and** property address (FR-019).
+- **`BbSelect`** with options / **`BbSelectItem`**: open account list shows property address and account number together (address first with number in parentheses is acceptable) (FR-019).
 - Closed account when none selected: placeholder **Choose account** only (no “homes linked” or count hint).
 - While meters load for a newly selected account: account control shows the selection; meter area shows skeleton; customer cannot change account until meter load completes or fails (FR-023).
 - Meters: everyday fuel label primary; meter id secondary (FR-020). Closed meter when selected shows the **same** everyday label as the list entry (address when required); meter id MUST NOT appear alone in the closed control.
 - Multiple FR-014-eligible import meters, none chosen: closed meter shows **Choose meter** only (no eligibility count).
-- **Never-on-Agile** import: listed, **`BbItem` disabled**, short reason (FR-014).
-- Gas / export: explanation instead of Agile cost when selected (FR-014, FR-020).
+- **Ineligible meters** (`IsSelectableForAgileCost == false`): never-on-Agile import, gas, and electricity export appear in the open list as **disabled** `BbSelectItem` rows with everyday label plus short `IneligibleReason` on the option (FR-014, FR-020). The customer cannot select them to start costing.
+- **`WrongMeterKindNotice`** (or equivalent) is not the primary gas/export path; it may surface blocking service errors (for example meter not on account). Normal gas/export UX is disabled picker items only.
 - **Auto-select**: sole eligible import meter on an account (and single-account single-meter default per FR-021) once meters load; FR-003 dates prefilled; no automatic cost run.
 
 ## Conditional summary (FR-018)
@@ -79,11 +79,11 @@ Before any period cost result, repeat account/meter in a separate summary block 
 
 | Mode | Behaviour |
 | --- | --- |
-| System | Follow `prefers-color-scheme`; persist choice |
-| Light | Force light via `ThemeService` |
-| Dark | Force dark via `ThemeService` |
+| System | Follow `prefers-color-scheme`; clears manual override in `localStorage` (`ota-appearance-mode`) and re-initialises theme |
+| Light | Force light via `ThemeService`; persist in `ota-appearance-mode` |
+| Dark | Force dark via `ThemeService`; persist in `ota-appearance-mode` |
 
-Include `theme-init.js` in `App.razor` `<head>` to avoid flash. `BbThemeSwitcher` for accent/radius.
+Implement as a three-way **`BbToggleGroup`** in the page header (`AppearanceControls`). Include `theme-init.js` in `App.razor` `<head>` to avoid flash. `AddBlazorBlueprintComponents` uses `DetectSystemPreference` and `PersistToLocalStorage` for Blueprint theme tokens. R1 does **not** require `BbThemeSwitcher` in the header.
 
 ## Loading and timing (FR-023, SC-006)
 
