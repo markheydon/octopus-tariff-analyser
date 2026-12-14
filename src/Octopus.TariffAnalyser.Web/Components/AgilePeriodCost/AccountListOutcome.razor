@@ -1,0 +1,27 @@
+<BbAlert Variant="AlertVariant.Danger" AccentBorder="true">
+    <ChildContent>
+        <BbAlertTitle>@Title</BbAlertTitle>
+        <BbAlertDescription>@Error.Message</BbAlertDescription>
+    </ChildContent>
+</BbAlert>
+
+@if (ShowRetry)
+{
+    <BbButton OnClick="OnRetry">Try again</BbButton>
+}
+
+@code {
+    [Parameter, EditorRequired]
+    public AgilePeriodCostError Error { get; set; } = default!;
+
+    [Parameter]
+    public bool ShowRetry { get; set; }
+
+    [Parameter]
+    public EventCallback OnRetry { get; set; }
+
+    private string Title =>
+        Error.Kind is AgilePeriodCostErrorKind.NoAccountsReturned
+            ? "No accounts found"
+            : "Something went wrong";
+}

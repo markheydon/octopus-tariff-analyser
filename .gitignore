@@ -315,6 +315,9 @@ FakesAssemblies/
 .ntvs_analysis.dat
 node_modules/
 
+# Playwright Agent CLI workspace artefacts (not Playwright Test)
+.playwright/
+
 # Visual Studio 6 build log
 *.plg
 
@@ -444,3 +447,5 @@ core.*
 
 # Dev cert export for Windows host (see scripts/export-dev-cert-for-windows-host.sh)
 .local/
+# Playwright CLI output (may contain credentials)
+.playwright-cli/

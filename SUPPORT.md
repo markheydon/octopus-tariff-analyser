@@ -1,6 +1,6 @@
 # Support
 
-**Octopus Tariff Analyser** is under active bootstrap; there is no supported end-user release yet. Build and test instructions are in [README.md](README.md).
+**Octopus Tariff Analyser** is under active development: slice R1 (personal Agile period cost) is implemented in the repository, but there is no supported end-user release yet. Build, test, and local run steps are in [README.md](README.md) and [docs/how-to/run-locally.md](docs/how-to/run-locally.md).
 
 ## Questions and bugs
 

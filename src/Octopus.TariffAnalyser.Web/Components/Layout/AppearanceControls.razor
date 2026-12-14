@@ -1,0 +1,68 @@
+@inject ThemeService ThemeService
+@inject IJSRuntime JsRuntime
+@implements IDisposable
+
+<BbToggleGroup TValue="string"
+               Value="_mode"
+               ValueChanged="OnModeChangedAsync"
+               Type="ToggleGroupType.Single"
+               Variant="ToggleVariant.Outline"
+               aria-label="Appearance">
+    <BbToggleGroupItem Value="@("system")">System</BbToggleGroupItem>
+    <BbToggleGroupItem Value="@("light")">Light</BbToggleGroupItem>
+    <BbToggleGroupItem Value="@("dark")">Dark</BbToggleGroupItem>
+</BbToggleGroup>
+
+@code {
+    private const string AppearanceStorageKey = "ota-appearance-mode";
+    private string? _mode = "system";
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender)
+        {
+            return;
+        }
+
+        await ThemeService.InitializeAsync();
+        _mode = await JsRuntime.InvokeAsync<string?>("localStorage.getItem", AppearanceStorageKey) ?? "system";
+        await ApplyModeAsync(_mode);
+        StateHasChanged();
+    }
+
+    private async Task OnModeChangedAsync(string? mode)
+    {
+        _mode = mode ?? "system";
+        await ApplyModeAsync(_mode);
+
+        if (_mode == "system")
+        {
+            await JsRuntime.InvokeVoidAsync("localStorage.removeItem", AppearanceStorageKey);
+        }
+        else
+        {
+            await JsRuntime.InvokeVoidAsync("localStorage.setItem", AppearanceStorageKey, _mode);
+        }
+    }
+
+    private async Task ApplyModeAsync(string? mode)
+    {
+        if (mode == "light")
+        {
+            await ThemeService.SetDarkModeAsync(false);
+            return;
+        }
+
+        if (mode == "dark")
+        {
+            await ThemeService.SetDarkModeAsync(true);
+            return;
+        }
+
+        await ThemeService.InitializeAsync();
+    }
+
+    public void Dispose()
+    {
+    }
+}

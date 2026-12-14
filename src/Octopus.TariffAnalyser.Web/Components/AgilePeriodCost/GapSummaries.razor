@@ -1,0 +1,38 @@
+@if (Result is not null)
+{
+    @if (Result.NoPublishedRate.HalfHourCount > 0)
+    {
+        <BbCard Class="bb:p-4">
+            <h3 class="bb:font-semibold">No published Agile rate</h3>
+            <p class="bb:text-sm bb:mt-1">
+                @Result.NoPublishedRate.HalfHourCount half-hours
+                @if (Result.NoPublishedRate.CombinedExcludedKwh is { } kwh)
+                {
+                    <span>(@kwh.ToString("0.00", CultureInfo.GetCultureInfo("en-GB")) kWh excluded)</span>
+                }
+            </p>
+            <GapIntervalList Intervals="Result.NoPublishedRate.IntervalStarts"
+                           ShowAll="_showAllNoRate"
+                           ShowAllChanged="value => _showAllNoRate = value" />
+        </BbCard>
+    }
+
+    @if (Result.MissingReadings.HalfHourCount > 0)
+    {
+        <BbCard Class="bb:p-4">
+            <h3 class="bb:font-semibold">Missing readings</h3>
+            <p class="bb:text-sm bb:mt-1">@Result.MissingReadings.HalfHourCount half-hours</p>
+            <GapIntervalList Intervals="Result.MissingReadings.IntervalStarts"
+                           ShowAll="_showAllMissing"
+                           ShowAllChanged="value => _showAllMissing = value" />
+        </BbCard>
+    }
+}
+
+@code {
+    [Parameter]
+    public PeriodCostResult? Result { get; set; }
+
+    private bool _showAllNoRate;
+    private bool _showAllMissing;
+}

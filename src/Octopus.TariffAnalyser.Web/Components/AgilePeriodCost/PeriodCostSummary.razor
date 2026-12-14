@@ -1,0 +1,30 @@
+@if (Result is not null)
+{
+    <div class="stat-grid">
+        <BbCard Class="bb:p-4">
+            <p class="bb:text-sm">Period total</p>
+            <p class="period-total">@PeriodCostFormatting.FormatPounds(Result.PeriodTotalPence, Result.IsCredit)</p>
+        </BbCard>
+        <BbCard Class="bb:p-4">
+            <p class="bb:text-sm">Energy charge</p>
+            <p class="bb:font-semibold">@PeriodCostFormatting.FormatPounds(Result.EnergyChargePence, isCredit: false)</p>
+        </BbCard>
+        <BbCard Class="bb:p-4">
+            <p class="bb:text-sm">Standing charge</p>
+            <p class="bb:font-semibold">@PeriodCostFormatting.FormatPounds(Result.StandingChargePence, isCredit: false)</p>
+        </BbCard>
+        <BbCard Class="bb:p-4">
+            <p class="bb:text-sm">Electricity included</p>
+            <p class="bb:font-semibold">@PeriodCostFormatting.FormatKwh(Result.IncludedKwh)</p>
+        </BbCard>
+        <BbCard Class="bb:p-4">
+            <p class="bb:text-sm">Average unit rate</p>
+            <p class="bb:font-semibold bb:text-sm">@PeriodCostFormatting.FormatRate(Result.EffectiveAverageRatePencePerKwh)</p>
+        </BbCard>
+    </div>
+}
+
+@code {
+    [Parameter]
+    public PeriodCostResult? Result { get; set; }
+}

@@ -1,0 +1,179 @@
+@page "/"
+@inject IAgilePeriodCostService AgilePeriodCostService
+@inject IAnalysisPeriodPresets PeriodPresets
+@implements IAsyncDisposable
+
+<PageTitle>Agile period cost</PageTitle>
+
+<div class="section-stack">
+    <header>
+        <h1 class="bb:text-2xl bb:font-semibold">What did Agile cost?</h1>
+        <p class="bb:text-muted-foreground bb:mt-1">
+            A historical summary of your import electricity on Octopus Agile. Figures include VAT.
+        </p>
+    </header>
+
+    @if (_coordinator is null)
+    {
+        <SelectorLoadingPlaceholder />
+    }
+    else if (_coordinator.ShowAccountMeterSkeletons)
+    {
+        <SelectorLoadingPlaceholder />
+    }
+    else if (_coordinator.ShowAccountListMessageOnly && _coordinator.FailureError is { } accountOutcome)
+    {
+        <AccountListOutcome Error="accountOutcome"
+                            ShowRetry="_coordinator.ShowRetry"
+                            OnRetry="RetryAsync" />
+    }
+    else
+    {
+        @if (_coordinator.ShowAccountMeterSelectors)
+        {
+            <AccountMeterSelectors Accounts="@_coordinator.Accounts"
+                                   Meters="@_coordinator.Meters"
+                                   SelectedAccountNumber="@_coordinator.SelectedAccountNumber"
+                                   SelectedMeterPointIdentifier="@_coordinator.SelectedMeterPointIdentifier"
+                                   AccountDisabled="@_coordinator.AccountSelectorDisabled"
+                                   MeterDisabled="@_coordinator.MeterSelectorDisabled"
+                                   ShowMeterSkeleton="@_coordinator.ShowMeterSkeletonOnly"
+                                   AccountChanged="OnAccountChangedAsync"
+                                   MeterChanged="OnMeterChangedAsync" />
+        }
+
+        @if (_coordinator.SessionState == UiSessionState.MeterListFailed && _coordinator.FailureError is { } meterFailure)
+        {
+            <BbAlert Variant="AlertVariant.Danger" AccentBorder="true">
+                <ChildContent>
+                    <BbAlertTitle>Could not load meters</BbAlertTitle>
+                    <BbAlertDescription>@meterFailure.Message</BbAlertDescription>
+                </ChildContent>
+            </BbAlert>
+            @if (_coordinator.ShowRetry)
+            {
+                <BbButton OnClick="RetryAsync">Try again</BbButton>
+            }
+        }
+
+        @if (_coordinator.ShowContextSummary)
+        {
+            <ContextSummary Account="@SelectedAccountSummary(_coordinator)"
+                            Meter="@_coordinator.SelectedMeter" />
+        }
+
+        @if (_coordinator.ShowNoEligibleImportNotice)
+        {
+            <NoEligibleAgileImportNotice />
+        }
+        else if (_coordinator.ShowWrongMeterNotice)
+        {
+            <WrongMeterKindNotice Meter="@_coordinator.SelectedMeter" />
+        }
+        else if (_coordinator.ShowPeriodControls)
+        {
+            <PeriodControls Start="@_coordinator.PeriodStart"
+                            End="@_coordinator.PeriodEnd"
+                            Disabled="@_coordinator.PeriodControlsDisabled"
+                            PresetsService="PeriodPresets"
+                            PeriodCommitted="OnPeriodCommittedAsync" />
+
+            @if (_coordinator.BlockingError is { Kind: AgilePeriodCostErrorKind.AgreementOverlap } overlap)
+            {
+                <AgreementOverlapAlert Error="overlap" />
+            }
+            else if (_coordinator.BlockingError is { } blocking && blocking.Kind != AgilePeriodCostErrorKind.AgreementOverlap)
+            {
+                <BbAlert Variant="AlertVariant.Danger" AccentBorder="true">
+                    <ChildContent>
+                        <BbAlertTitle>Cannot show a total</BbAlertTitle>
+                        <BbAlertDescription>@blocking.Message</BbAlertDescription>
+                    </ChildContent>
+                </BbAlert>
+            }
+            else if (_coordinator.SessionState == UiSessionState.PeriodCostRetryableFailure
+                     && _coordinator.FailureError is { } costFailure)
+            {
+                <BbAlert Variant="AlertVariant.Danger" AccentBorder="true">
+                    <ChildContent>
+                        <BbAlertTitle>Could not prepare your Agile cost</BbAlertTitle>
+                        <BbAlertDescription>@costFailure.Message</BbAlertDescription>
+                    </ChildContent>
+                </BbAlert>
+                @if (_coordinator.ShowRetry)
+                {
+                    <BbButton OnClick="RetryAsync">Try again</BbButton>
+                }
+            }
+
+            @if (_coordinator.SessionState == UiSessionState.LoadingPeriodCost)
+            {
+                <CostLoadingPlaceholder />
+            }
+            else if (_coordinator.PeriodCost is { } cost)
+            {
+                <PeriodCostSummary Result="cost" />
+                <IncompletePeriodNotice Result="cost" />
+                @if (cost.MatchedHalfHourCount > 0)
+                {
+                    <DailyPeriodChart Result="cost"
+                                      PeriodStart="@_coordinator.PeriodStart"
+                                      PeriodEnd="@_coordinator.PeriodEnd" />
+                }
+                <GapSummaries Result="cost" />
+                <p class="bb:text-sm bb:text-muted-foreground">@PeriodCostResult.VatDisclaimer</p>
+            }
+        }
+
+        <footer class="bb:text-sm bb:text-muted-foreground">
+            <p>This is not a bill and not an amount you owe Octopus.</p>
+        </footer>
+    }
+</div>
+
+@* FR-023 loading coordinator; FR-015/FR-018 page copy; FR-003a cost trigger; T052 user-visible errors. *@
+@code {
+    private AgilePeriodCostPageCoordinator? _coordinator;
+
+    protected override void OnInitialized()
+    {
+        _coordinator = new AgilePeriodCostPageCoordinator(AgilePeriodCostService, PeriodPresets);
+        _coordinator.StateChanged += OnCoordinatorStateChanged;
+    }
+
+    protected override async Task OnInitializedAsync()
+    {
+        if (_coordinator is not null)
+        {
+            await _coordinator.InitializeAsync();
+        }
+    }
+
+    private static AccountSummary? SelectedAccountSummary(AgilePeriodCostPageCoordinator coordinator) =>
+        coordinator.SelectedAccountNumber is null
+            ? null
+            : coordinator.Accounts.FirstOrDefault(a =>
+                string.Equals(a.AccountNumber, coordinator.SelectedAccountNumber, StringComparison.Ordinal));
+
+    private void OnCoordinatorStateChanged() => InvokeAsync(StateHasChanged);
+
+    private Task OnAccountChangedAsync(string? accountNumber) =>
+        _coordinator!.SelectAccountAsync(accountNumber);
+
+    private Task OnMeterChangedAsync(string? meterPoint) =>
+        _coordinator!.SelectMeterAsync(meterPoint);
+
+    private Task OnPeriodCommittedAsync((DateOnly Start, DateOnly End) period) =>
+        _coordinator!.CommitPeriodRangeAsync(period.Start, period.End);
+
+    private Task RetryAsync() => _coordinator!.RetryAsync();
+
+    public async ValueTask DisposeAsync()
+    {
+        if (_coordinator is not null)
+        {
+            _coordinator.StateChanged -= OnCoordinatorStateChanged;
+            await _coordinator.DisposeAsync();
+        }
+    }
+}

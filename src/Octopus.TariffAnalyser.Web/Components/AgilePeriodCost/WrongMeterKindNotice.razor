@@ -1,0 +1,16 @@
+@if (Meter is not null)
+{
+    <BbAlert Variant="AlertVariant.Info" AccentBorder="true">
+        <ChildContent>
+            <BbAlertTitle>This meter cannot be costed on Agile</BbAlertTitle>
+            <BbAlertDescription>
+                @(Meter.IneligibleReason ?? "This question is only for electricity import on Agile.")
+            </BbAlertDescription>
+        </ChildContent>
+    </BbAlert>
+}
+
+@code {
+    [Parameter]
+    public MeterSummary? Meter { get; set; }
+}

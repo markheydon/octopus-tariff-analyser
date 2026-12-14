@@ -1,0 +1,80 @@
+@if (Result is { MatchedHalfHourCount: > 0, DailyEnergyCostPence: not null, DailyIncludedKwh: not null }
+     && PeriodStart is not null && PeriodEnd is not null)
+{
+    <BbToggleGroup TValue="string"
+                   Value="_series"
+                   ValueChanged="OnSeriesChanged"
+                   Type="ToggleGroupType.Single"
+                   Variant="ToggleVariant.Outline"
+                   aria-label="Daily chart">
+        <BbToggleGroupItem Value="@("cost")">Daily energy cost</BbToggleGroupItem>
+        <BbToggleGroupItem Value="@("consumption")">Daily consumption</BbToggleGroupItem>
+    </BbToggleGroup>
+
+    @if (_chartRows.Count == 0 || _chartRows.All(r => r.Value == 0m))
+    {
+        <BbEmpty Title="No daily data" Description="There are no included half-hours to plot for this period." />
+    }
+    else
+    {
+        <BbChartContainer>
+            <BbBarChart Data="_chartRows" Height="320px" Title="@ChartTitle">
+                <BbXAxis DataKey="Label" />
+                <BbYAxis />
+                <BbChartTooltip />
+                <BbBar DataKey="Value" Name="@ChartTitle" BorderRadius="4" />
+            </BbBarChart>
+        </BbChartContainer>
+    }
+}
+
+@code {
+    [Parameter]
+    public PeriodCostResult? Result { get; set; }
+
+    [Parameter]
+    public DateOnly? PeriodStart { get; set; }
+
+    [Parameter]
+    public DateOnly? PeriodEnd { get; set; }
+
+    private string? _series = "cost";
+    private List<DailyRow> _chartRows = new();
+
+    private string ChartTitle => _series == "consumption" ? "Daily consumption (kWh)" : "Daily energy cost (£)";
+
+    protected override void OnParametersSet() => RebuildRows();
+
+    private void OnSeriesChanged(string? series)
+    {
+        _series = series ?? "cost";
+        RebuildRows();
+    }
+
+    private void RebuildRows()
+    {
+        if (Result is null || PeriodStart is null || PeriodEnd is null)
+        {
+            _chartRows = [];
+            return;
+        }
+
+        var culture = CultureInfo.GetCultureInfo("en-GB");
+        _chartRows = [];
+        for (var day = PeriodStart.Value; day <= PeriodEnd.Value; day = day.AddDays(1))
+        {
+            if (_series == "consumption")
+            {
+                var kwh = Result.DailyIncludedKwh!.TryGetValue(day, out var value) ? value : 0m;
+                _chartRows.Add(new DailyRow(day.ToString("d MMM", culture), kwh));
+            }
+            else
+            {
+                var pence = Result.DailyEnergyCostPence!.TryGetValue(day, out var penceValue) ? penceValue : 0;
+                _chartRows.Add(new DailyRow(day.ToString("d MMM", culture), pence / 100m));
+            }
+        }
+    }
+
+    private sealed record DailyRow(string Label, decimal Value);
+}

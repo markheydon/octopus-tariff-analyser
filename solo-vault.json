@@ -1,6 +1,6 @@
 {
   "vault": "kv-mheydon1973-misc",
   "environment": {
-    "OCTOPUS_ENERGY_API_KEY": "octopus-energy-api-key"
+    "Parameters__octopus_energy_api_key": "octopus-energy-api-key"
   }
 }
