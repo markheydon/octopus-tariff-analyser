@@ -1,0 +1,8 @@
+{
+  "appHost": {
+    "path": "src/Octopus.TariffAnalyser.AppHost/Octopus.TariffAnalyser.AppHost.csproj"
+  },
+  "sdk": {
+    "version": "17.0.2"
+  }
+}
